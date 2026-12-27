@@ -1,0 +1,161 @@
+// Puente entre la base de datos y el motor: lee filas, llama al motor y guarda el resultado.
+import { pesosPosibles } from '../motor/discos';
+import { textoSerie } from '../motor/formato';
+import { calcularObjetivos, type Historial } from '../motor/objetivos';
+import { faseDe, seriesDe } from '../motor/plan';
+import { empezar, navInicial } from '../motor/sesion';
+import { proponerSustitutos, sepuede } from '../motor/sustitutos';
+import type {
+  BloqueCompleto, Dia, Ejercicio, EjercicioDeSesion, EjercicioPlaneado, EquipoDisponible, EstadoSesion, Marca, Nivel, Sesion
+} from '../motor/tipos';
+import { ajuste, db } from './db';
+
+export const nuevoId = () => crypto.randomUUID();
+
+export async function cargarPlan(): Promise<BloqueCompleto[]> {
+  const [bloques, dias, prioridades] = await Promise.all([db.bloques.orderBy('orden').toArray(), db.sesionesPlaneadas.toArray(), db.prioridades.toArray()]);
+  return bloques.map((b) => ({
+    ...b,
+    dias: dias.filter((d) => d.bloqueId === b.id).sort((x, y) => (x.dia < y.dia ? -1 : 1)),
+    prioridades: Object.fromEntries(prioridades.filter((p) => p.bloqueId === b.id).map((p) => [p.musculo, p.nivel])) as Record<string, Nivel>
+  }));
+}
+
+export async function cargarSesion(id: string): Promise<EstadoSesion | null> {
+  const [sesion, ejercicios, series] = await Promise.all([
+    db.sesiones.get(id), db.ejerciciosSesion.where('sesionId').equals(id).sortBy('posicion'), db.series.where('sesionId').equals(id).sortBy('creada')
+  ]);
+  return sesion ? { sesion, ejercicios, series } : null;
+}
+
+export async function cargarTodas(): Promise<EstadoSesion[]> {
+  const [sesiones, ejercicios, series] = await Promise.all([db.sesiones.orderBy('inicio').toArray(), db.ejerciciosSesion.toArray(), db.series.orderBy('creada').toArray()]);
+  const ej = Map.groupBy(ejercicios, (e) => e.sesionId), se = Map.groupBy(series, (s) => s.sesionId);
+  return sesiones.map((sesion) => ({
+    sesion, ejercicios: (ej.get(sesion.id) ?? []).sort((a, b) => a.posicion - b.posicion), series: se.get(sesion.id) ?? []
+  }));
+}
+
+/** Guarda solo las filas que cambiaron, todo o nada (una "transacción"). */
+export async function guardarCambios(antes: EstadoSesion, ahora: EstadoSesion) {
+  const viejos = new Set<unknown>([...antes.ejercicios, ...antes.series]);
+  const idsE = new Set(ahora.ejercicios.map((e) => e.id)), idsS = new Set(ahora.series.map((s) => s.id));
+  await db.transaction('rw', db.sesiones, db.ejerciciosSesion, db.series, async () => {
+    if (ahora.sesion !== antes.sesion) await db.sesiones.put(ahora.sesion);
+    await db.ejerciciosSesion.bulkPut(ahora.ejercicios.filter((e) => !viejos.has(e)));
+    await db.series.bulkPut(ahora.series.filter((s) => !viejos.has(s)));
+    await db.ejerciciosSesion.bulkDelete(antes.ejercicios.filter((e) => !idsE.has(e.id)).map((e) => e.id));
+    await db.series.bulkDelete(antes.series.filter((s) => !idsS.has(s.id)).map((s) => s.id));
+  });
+}
+
+export async function descartarSesion(id: string) {
+  await db.transaction('rw', db.sesiones, db.ejerciciosSesion, db.series, async () => {
+    await db.sesiones.delete(id);
+    await db.ejerciciosSesion.where('sesionId').equals(id).delete();
+    await db.series.where('sesionId').equals(id).delete();
+  });
+}
+
+// ---- Objetivos con tu historial ----
+export interface Memoria {
+  historial: Map<string, { series: Historial; antes: string }>;
+  marcas: Record<string, Marca>;
+  pesoCorporal: number | null;
+}
+
+/** Lo que ya sabe la app de ti: sesiones cerradas, marcas y último peso. */
+export async function cargarMemoria(): Promise<Memoria> {
+  const [todas, marcas, medidas] = await Promise.all([cargarTodas(), ajuste<Record<string, Marca>>('marcas'), db.medidas.orderBy('fecha').reverse().toArray()]);
+  const historial: Memoria['historial'] = new Map();
+  for (const s of todas.filter((x) => x.sesion.estado === 'cerrada').reverse()) {
+    for (const e of s.ejercicios) {
+      const mias = s.series.filter((x) => x.ejercicioSesionId === e.id);
+      if (!mias.length) continue;
+      const h = historial.get(e.hecho.id) ?? { series: [], antes: mias.map((x) => textoSerie(x, e)).slice(0, 2).join(', ') };
+      // La descarga usa pesos bajos a propósito: no sirve para calcular el siguiente.
+      if (s.sesion.fase !== 'descarga') h.series.push(mias);
+      historial.set(e.hecho.id, h);
+    }
+  }
+  return { historial, marcas: marcas ?? {}, pesoCorporal: medidas.find((m) => m.peso !== null)?.peso ?? null };
+}
+
+export function objetivosPara(e: Ejercicio, item: EjercicioPlaneado, series: number, bloque: BloqueCompleto, semana: number, equipo: EquipoDisponible, m: Memoria) {
+  const h = m.historial.get(e.id);
+  const r = calcularObjetivos(item, {
+    ejercicio: e, bloque, semana, series, pesos: pesosPosibles(e.carga, equipo), historial: h?.series ?? [], marca: m.marcas[e.id], pesoCorporal: m.pesoCorporal
+  });
+  return { ...r, antes: h?.antes ?? 'sin registro' };
+}
+
+/** El mismo objetivo del plan, adaptado al ejercicio que lo reemplaza. */
+export function itemParaSustituto(item: EjercicioPlaneado, original: Ejercicio, nuevo: Ejercicio): EjercicioPlaneado {
+  if (nuevo.musculo === original.musculo && nuevo.medida === original.medida) {
+    return { ...item, ejercicioId: nuevo.id, pesada: nuevo.pesado ? item.pesada : null };
+  }
+  return { ...itemLibre(nuevo), seriesInicio: item.seriesInicio, seriesFin: item.seriesFin };
+}
+export const itemLibre = (e: Ejercicio): EjercicioPlaneado => ({
+  ejercicioId: e.id, seriesInicio: e.base[0], seriesFin: e.base[0], repsMin: e.base[1], repsMax: e.base[2], pesada: null, alternaCon: null
+});
+
+export const FALTA_EQUIPO = 'Falta equipo';
+
+interface Preparacion { bloque: BloqueCompleto; semana: number; dia: Dia; equipo: EquipoDisponible; catalogo: Ejercicio[]; memoria: Memoria; sinSubida: boolean; sesionId: string }
+
+/** Arma los ejercicios del día y cambia los que hoy no se pueden hacer. */
+export function prepararEjercicios(p: Preparacion): EjercicioDeSesion[] {
+  const porId = new Map(p.catalogo.map((e) => [e.id, e]));
+  const plan = p.bloque.dias.find((d) => d.dia === p.dia)?.ejercicios ?? [];
+  const usados = plan.map((e) => e.ejercicioId);
+  const filas = plan.flatMap((item, posicion): EjercicioDeSesion[] => {
+    const original = porId.get(item.ejercicioId);
+    if (!original) return [];
+    const n = seriesDe(item, p.bloque, p.semana, p.sinSubida);
+    let hecho = original, motivo = '', hoy = n;
+    if (!sepuede(original, p.equipo.equipos)) {
+      const nuevo = proponerSustitutos(original, p.catalogo, p.equipo.equipos, usados)[0];
+      motivo = FALTA_EQUIPO;
+      if (nuevo) { hecho = nuevo; usados.push(nuevo.id); } else hoy = 0;
+    }
+    const usado = hecho === original ? item : itemParaSustituto(item, original, hecho);
+    const { objetivos, antes, aviso } = objetivosPara(hecho, usado, n, p.bloque, p.semana, p.equipo, p.memoria);
+    return [{
+      id: nuevoId(), sesionId: p.sesionId, posicion, planeadoId: original.id, planeadoNombre: original.nombre, hecho,
+      seriesPlan: n, seriesHoy: hoy, objetivos, motivo, parejaId: null, dividido: false, antes, aviso
+    }];
+  });
+  for (const item of plan) {
+    if (!item.alternaCon) continue;
+    const a = filas.find((f) => f.planeadoId === item.ejercicioId), b = filas.find((f) => f.planeadoId === item.alternaCon);
+    if (a && b && !a.hecho.pesado && !b.hecho.pesado) a.parejaId = b.id;
+  }
+  return filas;
+}
+
+export async function crearSesion(p: Omit<Preparacion, 'sesionId' | 'catalogo' | 'memoria'> & { gimnasio: string }): Promise<string> {
+  const [catalogo, memoria] = await Promise.all([db.ejercicios.toArray(), cargarMemoria()]);
+  const id = nuevoId();
+  const ahora = Date.now();
+  const ejercicios = prepararEjercicios({ ...p, catalogo, memoria, sesionId: id });
+  const estado = empezar({ sesion: { ...filaSesion(p.bloque, p.semana, p.dia, id, ahora), equipo: p.equipo, gimnasio: p.gimnasio, seriesPlaneadas: ejercicios.reduce((n, e) => n + e.seriesPlan, 0) }, ejercicios, series: [] }, ahora);
+  await db.transaction('rw', db.sesiones, db.ejerciciosSesion, async () => {
+    // Nunca hay dos sesiones abiertas a la vez.
+    if (await db.sesiones.where('estado').equals('abierta').count()) throw new Error('Ya hay una sesión abierta');
+    await db.sesiones.add(estado.sesion);
+    await db.ejerciciosSesion.bulkAdd(estado.ejercicios);
+  });
+  return id;
+}
+
+const filaSesion = (b: BloqueCompleto, semana: number, dia: Dia, id: string, ahora: number): Sesion => ({
+  id, estado: 'abierta', bloqueId: b.id, bloque: b.nombre, semana, dia, fase: faseDe(b, semana), gimnasio: '',
+  equipo: { equipos: [], discos: [], barraKg: 20, barraZKg: null, saltos: { mancuerna: 2, barraz: 2.5, polea: 2.5, maquina: 2.5, lastre: 2.5 } },
+  inicio: ahora, fin: null, seriesPlaneadas: 0, pesadez: null, nota: '', respaldada: false, nav: navInicial
+});
+
+export async function saltarDia(b: BloqueCompleto, semana: number, dia: Dia, seriesPlaneadas: number) {
+  const ahora = Date.now();
+  await db.sesiones.add({ ...filaSesion(b, semana, dia, nuevoId(), ahora), estado: 'saltada', fin: ahora, seriesPlaneadas });
+}

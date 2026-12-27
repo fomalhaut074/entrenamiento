@@ -1,0 +1,419 @@
+{
+  "inicio": "2026-12-28",
+  "bloques": [
+    {
+      "orden": 1,
+      "nombre": "Brazos",
+      "tipo": "hipertrofia",
+      "semanas": 8,
+      "comida": "superávit ligero",
+      "prioridades": {
+        "alta": ["bíceps", "tríceps"],
+        "media": ["espalda"],
+        "mantener": ["hombros", "pecho", "trapecio", "cuádriceps", "isquios", "glúteos"],
+        "ninguno": ["pantorrilla", "aductores"]
+      },
+      "metas": {
+        "bíceps": [13.5, 16.5],
+        "tríceps": [14, 17],
+        "hombros": [7, 7],
+        "pecho": [7, 7],
+        "espalda": [9, 9],
+        "trapecio": [4, 4],
+        "cuádriceps": [6, 6],
+        "isquios": [3, 3],
+        "glúteos": [6.5, 6.5]
+      },
+      "dias": {
+        "A": [
+          "Press banca 4×3–5 y 6",
+          "Remo con apoyo en el pecho 3×8–10",
+          "Sentadilla 3×8–10",
+          "Curl con barra Z 3→4×6–8",
+          "Skull crusher 3→4×8–10",
+          "Hip thrust 2×8–10"
+        ],
+        "B": [
+          "Sentadilla 3×3–5 y 6",
+          "Press inclinado con mancuernas 3×8–10",
+          "Dominadas 3×6–10",
+          "Curl en polea 3→4×10–12",
+          "Extensión sobre la cabeza en polea 3→4×10–12",
+          "Shrugs 2×10–15",
+          "Elevaciones laterales 2×12–15"
+        ],
+        "C": [
+          "Curl inclinado 3→4×12–15",
+          "Extensión sobre la cabeza con mancuerna 3→4×12–15",
+          "Press militar 3×6–10",
+          "Jalón supino 3×8–12",
+          "Peso muerto rumano 3×8–10",
+          "Elevaciones laterales 2×12–15",
+          "Farmer carries 2×30–40 m"
+        ]
+      },
+      "escaleraPesada": true,
+      "parejas": [
+        [
+          "Curl con barra Z",
+          "Skull crusher"
+        ]
+      ]
+    },
+    {
+      "orden": 2,
+      "nombre": "Hombros y pecho",
+      "tipo": "hipertrofia",
+      "semanas": 8,
+      "comida": "superávit ligero",
+      "prioridades": {
+        "alta": ["hombros", "pecho"],
+        "media": ["espalda"],
+        "mantener": ["bíceps", "tríceps", "trapecio", "cuádriceps", "isquios", "glúteos", "pantorrilla"],
+        "ninguno": ["aductores"]
+      },
+      "metas": {
+        "bíceps": [4, 4],
+        "tríceps": [4.5, 6],
+        "hombros": [12, 17],
+        "pecho": [12, 17],
+        "espalda": [8, 8],
+        "trapecio": [3, 3],
+        "cuádriceps": [3, 3],
+        "isquios": [3, 3],
+        "glúteos": [3, 3],
+        "pantorrilla": [3, 3]
+      },
+      "dias": {
+        "A": [
+          "Press banca 3→4×5–8",
+          "Aperturas con mancuernas 3→5×8–12",
+          "Peso muerto rumano 3×6–8",
+          "Jalón supino 2×6–10",
+          "Pájaros, deltoide posterior 3→5×10–12"
+        ],
+        "B": [
+          "Press inclinado con mancuernas 3→4×8–10",
+          "Remo con apoyo en el pecho 3×8–10",
+          "Elevaciones laterales 3→4×12–15",
+          "Elevación lateral en polea 3→4×12–15",
+          "Shrugs 3×10–12"
+        ],
+        "C": [
+          "Press militar 3→4×8–12",
+          "Aperturas en polea 3→4×12–15",
+          "Sentadilla 3×8–12",
+          "Dominadas 3×8–12",
+          "Calf raise 3×12–15"
+        ]
+      }
+    },
+    {
+      "orden": 3,
+      "nombre": "Fuerza en básicos",
+      "tipo": "fuerza",
+      "semanas": 6,
+      "comida": "mantenimiento",
+      "prioridades": {
+        "media": ["espalda"],
+        "mantener": ["bíceps", "tríceps", "hombros", "pecho", "trapecio", "cuádriceps", "isquios", "glúteos", "pantorrilla"],
+        "ninguno": ["aductores"]
+      },
+      "metas": {
+        "bíceps": [4, 4],
+        "tríceps": [6, 6],
+        "hombros": [6, 6],
+        "pecho": [6, 6],
+        "espalda": [8, 8],
+        "trapecio": [3, 3],
+        "cuádriceps": [6, 6],
+        "isquios": [3, 3],
+        "glúteos": [4.5, 4.5],
+        "pantorrilla": [3, 3]
+      },
+      "dias": {
+        "A": [
+          "Sentadilla 3×3–5 y 5–6",
+          "Press banca 3×5–6",
+          "Remo con apoyo en el pecho 3×6–10",
+          "Shrugs 3×8–10"
+        ],
+        "B": [
+          "Press banca 3×3–5 y 5–6",
+          "Press militar 3×5–6",
+          "Peso muerto rumano 3×8–10",
+          "Jalón supino 2×8–10"
+        ],
+        "C": [
+          "Press militar 3×3–5 y 5–6",
+          "Sentadilla 3×5–6",
+          "Dominadas 3×8–12",
+          "Calf raise 3×12–15"
+        ]
+      }
+    },
+    {
+      "orden": 4,
+      "nombre": "Puente",
+      "tipo": "mantenimiento",
+      "semanas": 2,
+      "comida": "mantenimiento",
+      "prioridades": {
+        "mantener": ["bíceps", "tríceps", "hombros", "pecho", "espalda", "trapecio", "cuádriceps", "isquios", "glúteos", "pantorrilla"],
+        "ninguno": ["aductores"]
+      },
+      "metas": {
+        "bíceps": [3.5, 3.5],
+        "tríceps": [3.5, 3.5],
+        "hombros": [3, 3],
+        "pecho": [3, 3],
+        "espalda": [3, 3],
+        "trapecio": [3, 3],
+        "cuádriceps": [3, 3],
+        "isquios": [3, 3],
+        "glúteos": [3, 3],
+        "pantorrilla": [3, 3]
+      },
+      "dias": {
+        "A": [
+          "Sentadilla 3×5–8",
+          "Elevaciones laterales 3×10–12",
+          "Calf raise 3×8–10"
+        ],
+        "B": [
+          "Press banca 3×6–10",
+          "Peso muerto rumano 3×8–10",
+          "Curl con barra Z 2×8–10"
+        ],
+        "C": [
+          "Remo con apoyo en el pecho 3×10–12",
+          "Extensión sobre la cabeza en polea 2×12–15",
+          "Shrugs 3×10–15"
+        ]
+      }
+    },
+    {
+      "orden": 5,
+      "nombre": "Cuádriceps y glúteos",
+      "tipo": "hipertrofia",
+      "semanas": 8,
+      "comida": "superávit ligero",
+      "prioridades": {
+        "alta": ["cuádriceps", "glúteos"],
+        "media": ["isquios"],
+        "mantener": ["bíceps", "tríceps", "hombros", "pecho", "espalda", "trapecio", "pantorrilla"],
+        "ninguno": ["aductores"]
+      },
+      "metas": {
+        "bíceps": [3.5, 3.5],
+        "tríceps": [3.5, 3.5],
+        "hombros": [3, 3],
+        "pecho": [3, 3],
+        "espalda": [3, 3],
+        "trapecio": [3, 3],
+        "cuádriceps": [12, 17],
+        "isquios": [8, 8],
+        "glúteos": [12.5, 18.5],
+        "pantorrilla": [3, 3]
+      },
+      "dias": {
+        "A": [
+          "Sentadilla 3→4×5–8",
+          "Hip thrust 2→4×6–10",
+          "Extensión de cuádriceps 3→5×8–12",
+          "Remo con apoyo en el pecho 3×6–10",
+          "Curl de isquios 2×8–12",
+          "Curl con barra Z 2×6–8",
+          "Extensión sobre la cabeza en polea 2×8–10"
+        ],
+        "B": [
+          "Hip thrust 3→5×8–10",
+          "Extensión de cuádriceps 3→4×10–12",
+          "Peso muerto rumano 3×8–10",
+          "Elevaciones laterales 3×12–15",
+          "Shrugs 3×10–12"
+        ],
+        "C": [
+          "Sentadilla 3→4×8–12",
+          "Hip thrust 3→4×10–12",
+          "Press banca 3×8–12",
+          "Curl de isquios 3×12–15",
+          "Calf raise 3×12–15"
+        ]
+      }
+    },
+    {
+      "orden": 6,
+      "nombre": "Fuerza en básicos 2",
+      "tipo": "fuerza",
+      "semanas": 6,
+      "comida": "mantenimiento",
+      "prioridades": {
+        "media": ["espalda"],
+        "mantener": ["bíceps", "tríceps", "hombros", "pecho", "trapecio", "cuádriceps", "isquios", "glúteos", "pantorrilla"],
+        "ninguno": ["aductores"]
+      },
+      "metas": {
+        "bíceps": [4, 4],
+        "tríceps": [6, 6],
+        "hombros": [6, 6],
+        "pecho": [6, 6],
+        "espalda": [8, 8],
+        "trapecio": [3, 3],
+        "cuádriceps": [6, 6],
+        "isquios": [3, 3],
+        "glúteos": [4.5, 4.5],
+        "pantorrilla": [3, 3]
+      },
+      "dias": {
+        "A": [
+          "Sentadilla 3×3–5 y 5–6",
+          "Press banca 3×5–6",
+          "Remo con apoyo en el pecho 3×6–10",
+          "Shrugs 3×8–10"
+        ],
+        "B": [
+          "Press banca 3×3–5 y 5–6",
+          "Press militar 3×5–6",
+          "Peso muerto rumano 3×8–10",
+          "Jalón supino 2×8–10"
+        ],
+        "C": [
+          "Press militar 3×3–5 y 5–6",
+          "Sentadilla 3×5–6",
+          "Dominadas 3×8–12",
+          "Calf raise 3×12–15"
+        ]
+      }
+    },
+    {
+      "orden": 7,
+      "nombre": "Puente 2",
+      "tipo": "mantenimiento",
+      "semanas": 2,
+      "comida": "mantenimiento",
+      "prioridades": {
+        "mantener": ["bíceps", "tríceps", "hombros", "pecho", "espalda", "trapecio", "cuádriceps", "isquios", "glúteos", "pantorrilla"],
+        "ninguno": ["aductores"]
+      },
+      "metas": {
+        "bíceps": [3.5, 3.5],
+        "tríceps": [3.5, 3.5],
+        "hombros": [3, 3],
+        "pecho": [3, 3],
+        "espalda": [3, 3],
+        "trapecio": [3, 3],
+        "cuádriceps": [3, 3],
+        "isquios": [3, 3],
+        "glúteos": [3, 3],
+        "pantorrilla": [3, 3]
+      },
+      "dias": {
+        "A": [
+          "Sentadilla 3×5–8",
+          "Elevaciones laterales 3×10–12",
+          "Calf raise 3×8–10"
+        ],
+        "B": [
+          "Press banca 3×6–10",
+          "Peso muerto rumano 3×8–10",
+          "Curl con barra Z 2×8–10"
+        ],
+        "C": [
+          "Remo con apoyo en el pecho 3×10–12",
+          "Extensión sobre la cabeza en polea 2×12–15",
+          "Shrugs 3×10–15"
+        ]
+      }
+    },
+    {
+      "orden": 8,
+      "nombre": "Espalda y hombros",
+      "tipo": "hipertrofia",
+      "semanas": 8,
+      "comida": "superávit ligero",
+      "prioridades": {
+        "alta": ["hombros", "espalda"],
+        "media": ["bíceps", "pecho"],
+        "mantener": ["tríceps", "trapecio", "cuádriceps", "isquios", "glúteos", "pantorrilla"],
+        "ninguno": ["aductores"]
+      },
+      "metas": {
+        "bíceps": [8, 10.5],
+        "tríceps": [4.5, 5],
+        "hombros": [12, 17],
+        "pecho": [8, 8],
+        "espalda": [12, 17],
+        "trapecio": [3, 3],
+        "cuádriceps": [3, 3],
+        "isquios": [3, 3],
+        "glúteos": [3, 3],
+        "pantorrilla": [3, 3]
+      },
+      "dias": {
+        "A": [
+          "Remo con apoyo en el pecho 3→4×6–10",
+          "Jalón al pecho 3→5×6–10",
+          "Peso muerto rumano 3×6–8",
+          "Aperturas en polea 2×8–12",
+          "Pájaros, deltoide posterior 3→5×10–12",
+          "Curl con barra Z 2×6–8"
+        ],
+        "B": [
+          "Dominadas 3→4×6–10",
+          "Press banca 3×6–10",
+          "Elevaciones laterales 3→4×12–15",
+          "Elevación lateral en polea 3→4×12–15",
+          "Shrugs 3×10–12"
+        ],
+        "C": [
+          "Press militar 3→4×8–12",
+          "Jalón supino 3→4×8–12",
+          "Sentadilla 3×8–12",
+          "Press inclinado con mancuernas 3×10–12",
+          "Calf raise 3×12–15"
+        ]
+      }
+    },
+    {
+      "orden": 9,
+      "nombre": "Revisión del año",
+      "tipo": "mantenimiento",
+      "semanas": 4,
+      "comida": "mantenimiento",
+      "prioridades": {
+        "mantener": ["bíceps", "tríceps", "hombros", "pecho", "espalda", "trapecio", "cuádriceps", "isquios", "glúteos", "pantorrilla"],
+        "ninguno": ["aductores"]
+      },
+      "metas": {
+        "bíceps": [3.5, 3.5],
+        "tríceps": [3.5, 3.5],
+        "hombros": [3, 3],
+        "pecho": [3, 3],
+        "espalda": [3, 3],
+        "trapecio": [3, 3],
+        "cuádriceps": [3, 3],
+        "isquios": [3, 3],
+        "glúteos": [3, 3],
+        "pantorrilla": [3, 3]
+      },
+      "dias": {
+        "A": [
+          "Sentadilla 3×5–8",
+          "Elevaciones laterales 3×10–12",
+          "Calf raise 3×8–10"
+        ],
+        "B": [
+          "Press banca 3×6–10",
+          "Peso muerto rumano 3×8–10",
+          "Curl con barra Z 2×8–10"
+        ],
+        "C": [
+          "Remo con apoyo en el pecho 3×10–12",
+          "Extensión sobre la cabeza en polea 2×12–15",
+          "Shrugs 3×10–15"
+        ]
+      }
+    }
+  ]
+}

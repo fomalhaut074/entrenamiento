@@ -1,0 +1,22 @@
+{
+  "volumen": { "directa": 1, "indirecta": 0.5, "avisoSesion": 11 },
+  "unRM": { "repsMax": 8, "rirMax": 3 },
+  "inicio": { "factorMarcas": 0.8, "seriesSemana1": 0.6667 },
+  "progresion": { "semanaSubida": 5, "saltoMaximo": 0.05 },
+  "pesada": { "descuento": 0.1, "rir": 2, "escalera": [5, 5, 5, 4, 4, 3, 3] },
+  "rir": {
+    "hipertrofia": {
+      "basico": [[3, 3], [2, 2], [1, 2]],
+      "aislamiento": [[2, 2], [1, 1], [0, 1]]
+    },
+    "fuerza": { "ligera": [3, 4], "accesorio": [2, 2] },
+    "mantenimiento": [1, 3],
+    "descarga": [3, 4]
+  },
+  "descarga": { "semanasMinimas": 5, "series": 0.5, "peso": 0.9 },
+  "descanso": { "pesada": 210, "basico": 150, "aislamiento": 75, "pareja": 75 },
+  "estado": { "mediaBaja": 2.5, "suenoBajo": 6 },
+  "medidas": { "semanas": 4, "cambioMinimo": 0.5 },
+  "respaldo": { "dias": 7 },
+  "sesion": { "maximoSeries": 8, "segundosPorSerie": 45 }
+}

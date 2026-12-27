@@ -1,0 +1,39 @@
+# Entrenamiento
+
+PWA en español de México para registrar entrenamientos en Android con Chrome. Sin servidor. El dueño está aprendiendo a programar: explica las decisiones importantes en dos o tres frases.
+
+Las instrucciones completas y el diseño aprobado están fuera del repositorio, en `../Instrucciones.md` y `../diseno/`. **El repositorio es público: nunca subas marcas, medidas, registros ni datos personales, tampoco en pruebas.**
+
+## Comandos
+
+- `npm run dev`: abre la app en la computadora.
+- `npm test`: pruebas del motor y del guardado.
+- `npm run build`: revisa tipos y construye `dist/`.
+- `npm run e2e`: recorre `dist/` en Chrome sin internet y deja capturas en `pruebas/capturas/`. Corre antes `npm run build`. Con `URL_APP=https://...` prueba la versión publicada.
+- Publicar: subir a `main`. GitHub Actions prueba, construye y publica en Pages.
+
+## Estructura
+
+- `src/config/`: `reglas.json` (todos los números), `plan.json` (los 9 bloques) y `catalogo.json` (ejercicios, equipo, discos).
+- `src/motor/`: funciones puras, sin pantallas ni base de datos. `sesion.ts` tiene todo lo que puede pasar en una sesión (`reducir`), `objetivos.ts` los pesos, `plan.ts` la posición en el año, `discos.ts`, `volumen.ts`, `semana.ts`, `sustitutos.ts`, `csv.ts`.
+- `src/datos/`: Dexie (`db.ts`), datos iniciales (`semilla.ts`), lecturas y escrituras (`consultas.ts`) y el hook que guarda cada cambio (`usarSesion.ts`).
+- `src/pantallas/` y `src/componentes/`: interfaz.
+
+## Decisiones
+
+- **La semana avanza por sesiones, no por calendario.** `posicionActual` busca la primera semana con días sin hacer ni saltar. Las fechas de los bloques son estimadas.
+- **Cada sesión guarda una copia del plan y del ejercicio.** Editar el plan o el catálogo no cambia el historial.
+- **Un cambio en la sesión = una acción de `reducir` + una transacción** con solo las filas que cambiaron.
+- **Series:** semana 1 a dos tercios; desde la semana 5 suben de una en una hasta el final previsto, con aviso que se puede rechazar (tabla `recomendaciones`, id `subida:<bloque>`); la última semana de bloques de 5 o más es descarga.
+- **Peso sugerido:** sale de la última sesión con el mismo rango de repeticiones, sin contar descargas. Si no hay, se estima con otra sesión del ejercicio o con el 80 % de las marcas. Las marcas se escriben en la app.
+- **RIR de 0 a 4.** No hay regla para RIR mayor de 4: el dueño entrena cerca de 2.
+- **Accesorios en bloques de fuerza:** RIR 2. Las instrucciones no lo definen; está en `reglas.json`.
+- **Barra Z:** se anota el peso total hasta que se escriba cuánto pesa la barra.
+- **No hay avisos médicos ni de mareo:** el dueño pidió no incluirlos. Tampoco hay series de calentamiento.
+- **CSV:** los rangos van como "8 a 10" porque Excel convierte "8-10" en fecha. Un día saltado sale en `sesiones.csv` con la nota "Día saltado". Las sesiones abiertas no se exportan.
+- **Migraciones:** nunca edites `version(1)` en `db.ts`; agrega `version(2)` con su `upgrade`.
+- **Versiones nuevas:** la app pregunta antes de actualizarse, y nunca durante una sesión.
+
+## Fases
+
+1. Entrenar: hecha. 2. Progreso, volumen detallado, inventario de discos y catálogo editable. 3. Plan editable. 4. Entrenador. 5. Importación y copias JSON.
