@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ir } from '../App';
 import { usarAtras } from '../componentes/telefono';
 import { CampoNumero, Opciones } from '../componentes/ui';
-import { cargarPlan, cargarTodas } from '../datos/consultas';
+import { cargarPlan, cargarTodas, descartarSesion } from '../datos/consultas';
 import { db } from '../datos/db';
 import { alTerminarDeGuardar, usarSesion } from '../datos/usarSesion';
 import { fechaCorta, fechaISO, lista, mayuscula, minuscula, num, palabra, series as nSeries, textoSerie } from '../motor/formato';
@@ -47,6 +47,12 @@ export function Cierre({ id }: { id: string }) {
   const guardar = async () => {
     hacer({ tipo: 'cerrar', ahora: Date.now() });
     await alTerminarDeGuardar();
+  };
+  const borrar = async () => {
+    if (!confirm(`¿Borrar esta sesión con sus ${s.series.length} series? No se puede deshacer. El día ${sesion.dia} vuelve a quedar pendiente.`)) return;
+    await alTerminarDeGuardar();
+    await descartarSesion(id);
+    ir('', true);
   };
   return (
     <main className="pantalla">
@@ -100,6 +106,7 @@ export function Cierre({ id }: { id: string }) {
         <div className="al-fondo grupo">
           <button className="principal" onClick={() => void guardar().then(() => ir('', true))}>{enCurso ? 'Guardar sesión' : 'Listo'}</button>
           <button className="borde" onClick={() => void guardar().then(() => setCompartir(true))}>{enCurso ? 'Guardar y compartir CSV' : 'Compartir CSV'}</button>
+          <button className="texto" onClick={() => void borrar()}>Borrar esta sesión</button>
         </div>
       </div>
       {compartir && <Compartir cerrar={() => setCompartir(false)} />}

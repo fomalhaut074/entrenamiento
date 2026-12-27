@@ -150,7 +150,10 @@ try {
   // Una sesión cerrada se puede corregir y pide otro respaldo.
   await p.getByRole('button', { name: /Día A, semana 1/ }).click(); await toca(/Press banca/); await p.getByLabel('Kilos, serie 1').fill('77.5'); await toca('Listo', true);
   await p.getByText('Hay 1 sesión sin respaldar').waitFor();
-  paso1('saltar, recuperar, descartar y corregir');
+  await p.getByRole('button', { name: /Día A, semana 1/ }).click();
+  p.once('dialog', (d) => d.accept());
+  await toca('Borrar esta sesión'); await titulo('Hoy toca el día A'); await p.getByText('Aquí aparecerán tus sesiones').waitFor();
+  paso1('saltar, recuperar, descartar, corregir y borrar');
   assert.deepEqual(errores, []);
   console.log('Todo bien. Capturas en pruebas/capturas/');
 } catch (e) {
