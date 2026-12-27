@@ -22,8 +22,8 @@ class BaseDeDatos extends Dexie {
   recomendaciones!: Table<Recomendacion, string>;
   ajustes!: Table<{ clave: string; valor: unknown }, string>;
 
-  constructor() {
-    super('entrenamiento');
+  constructor(nombre: string) {
+    super(nombre);
     // Migraciones: para cambiar las tablas se agrega version(2).stores(...).upgrade(...).
     // Nunca se edita una versión ya publicada: así los teléfonos con datos viejos se actualizan solos.
     this.version(1).stores({
@@ -59,6 +59,18 @@ class BaseDeDatos extends Dexie {
   }
 }
 
-export const db = new BaseDeDatos();
+// Los datos inventados viven en otra base, así nunca se mezclan con los tuyos.
+// La marca está en sessionStorage: desaparece al cerrar la app y al volver a abrirla ves tus datos.
+const BASE_PRUEBA = 'entrenamiento-prueba';
+const memoriaPestana = typeof window === 'undefined' ? null : window.sessionStorage;
+export const enPrueba = memoriaPestana?.getItem('prueba') === '1';
+export function cambiarPrueba(activa: boolean) {
+  if (activa) memoriaPestana?.setItem('prueba', '1'); else memoriaPestana?.removeItem('prueba');
+  location.hash = activa ? '#/progreso' : '#/';
+  location.reload();
+}
+if (memoriaPestana && !enPrueba) void Dexie.exists(BASE_PRUEBA).then(async (hay) => { if (hay) await Dexie.delete(BASE_PRUEBA); });
+
+export const db = new BaseDeDatos(enPrueba ? BASE_PRUEBA : 'entrenamiento');
 export const ajuste = async <T,>(clave: string): Promise<T | undefined> => (await db.ajustes.get(clave))?.valor as T | undefined;
 export const guardarAjuste = (clave: string, valor: unknown) => db.ajustes.put({ clave, valor });

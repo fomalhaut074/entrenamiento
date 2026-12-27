@@ -263,7 +263,7 @@ describe('sesión', () => {
   });
   it('quitar los discos de 1 kg deja un peso que sí se arma', () => {
     let s = nueva();
-    s = correr(s, { tipo: 'discos', discos }, { tipo: 'borrador', cambio: { peso: 62 } }, { tipo: 'discos', discos: gym.discos });
+    s = correr(s, { tipo: 'equipo', cambio: { discos } }, { tipo: 'borrador', cambio: { peso: 62 } }, { tipo: 'equipo', cambio: { discos: gym.discos } });
     expect(sugerencia(s, s.sesion.nav.ejId!).peso).toBe(60);
   });
   it('el volumen de la semana suma lo hecho hoy y lo previsto de los otros días', () => {

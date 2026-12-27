@@ -228,7 +228,7 @@ export function MasDatos({ c }: { c: Contexto }) {
         <Opciones etiqueta="Molestia" columnas={3} valor={mas.articulacion} elegir={(articulacion) => poner({ articulacion, dolor: articulacion ? mas.dolor ?? 3 : null })}
           opciones={['', 'Codo', 'Hombro', 'Muñeca', 'Espalda', 'Rodilla'].map((v) => ({ valor: v, texto: v || 'No' }))} />
         {mas.articulacion && <label className="fuerte">Dolor: {mas.dolor} de 10<input type="range" min="1" max="10" value={mas.dolor ?? 3} onChange={(ev) => poner({ dolor: Number(ev.target.value) })} /></label>}</div>
-      <label className="casilla"><input type="checkbox" checked={hayUno} onChange={() => hacer({ tipo: 'discos', discos: hayUno ? equipo.discos.filter((d) => d.kg !== 1) : [...equipo.discos, ...discos.filter((d) => d.kg === 1)] })} />Hay discos de 1 kg</label>
+      <label className="casilla"><input type="checkbox" checked={hayUno} onChange={() => hacer({ tipo: 'equipo', cambio: { discos: hayUno ? equipo.discos.filter((d) => d.kg !== 1) : [...equipo.discos, ...discos.filter((d) => d.kg === 1)] } })} />Hay discos de 1 kg</label>
       <label className="grupo chico"><b>Nota</b><input className="campo" value={mas.nota} maxLength={300} placeholder="Agarre, técnica, sensación" onChange={(ev) => poner({ nota: ev.target.value })} /></label>
       <button className="oscuro" onClick={cerrar}>Listo</button>
     </Hoja>

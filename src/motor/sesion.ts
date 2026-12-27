@@ -3,7 +3,7 @@
 // Así cada regla se prueba sin abrir la app y la pantalla solo dibuja el resultado.
 import reglas from '../config/reglas.json';
 import { pesosPosibles, redondearAbajo } from './discos';
-import type { Borrador, Disco, Ejercicio, EjercicioDeSesion, EstadoSesion, MasDatos, Navegacion, ObjetivoSerie, Serie } from './tipos';
+import type { Borrador, Ejercicio, EjercicioDeSesion, EquipoDisponible, EstadoSesion, MasDatos, Navegacion, ObjetivoSerie, Serie } from './tipos';
 
 export type Accion =
   | { tipo: 'borrador'; cambio: Partial<Borrador> }
@@ -22,7 +22,7 @@ export type Accion =
   | { tipo: 'agregar'; id: string; ids: string[]; ejercicio: Ejercicio; series: number; reps: number; peso: number; rir: number; hecho: boolean; alternarCon: string | null; antes: string; pesoCorporal: number | null; ahora: number }
   | { tipo: 'separar'; ejId: string }
   | { tipo: 'emparejar'; a: string; b: string }
-  | { tipo: 'discos'; discos: Disco[] }
+  | { tipo: 'equipo'; cambio: Partial<EquipoDisponible> }
   | { tipo: 'editarSerie'; id: string; cambio: Partial<Pick<Serie, 'carga' | 'cantidad' | 'rir'>> }
   | { tipo: 'borrarSerie'; id: string }
   | { tipo: 'cierre'; pesadez?: number | null; nota?: string }
@@ -307,13 +307,13 @@ export function reducir(s: EstadoSesion, a: Accion): EstadoSesion {
       const i = sin.findIndex((e) => e.id === a.a) + 1;
       return { ...r, ejercicios: numerar([...sin.slice(0, i), b, ...sin.slice(i)]) };
     }
-    case 'discos': {
-      const equipo = { ...s.sesion.equipo, discos: a.discos };
-      const pesos = pesosPosibles('barra', equipo);
-      const ajustar = (id: string, p: number) => (ejercicio(s, id)?.hecho.carga === 'barra' ? redondearAbajo(p, pesos) : p);
+    case 'equipo': {
+      // Cambió lo que hay en el gimnasio: los pesos pendientes pasan al más cercano que se pueda armar.
+      const equipo = { ...s.sesion.equipo, ...a.cambio };
+      const bajarA = (e: EjercicioDeSesion, p: number) => redondearAbajo(p, pesosPosibles(e.hecho.carga, equipo));
+      const ajustar = (id: string, p: number) => { const e = ejercicio(s, id); return e ? bajarA(e, p) : p; };
       const borradores = Object.fromEntries(Object.entries(nav.borradores).map(([id, b]) => [id, { ...b, peso: ajustar(id, b.peso) }]));
-      const ejercicios = s.ejercicios.map((e) => e.hecho.carga === 'barra'
-        ? { ...e, objetivos: e.objetivos.map((o) => ({ ...o, peso: redondearAbajo(o.peso, pesos) })) } : e);
+      const ejercicios = s.ejercicios.map((e) => ({ ...e, objetivos: e.objetivos.map((o) => ({ ...o, peso: bajarA(e, o.peso) })) }));
       return { ...s, ejercicios, sesion: { ...s.sesion, equipo, nav: { ...nav, borradores } } };
     }
     case 'editarSerie':

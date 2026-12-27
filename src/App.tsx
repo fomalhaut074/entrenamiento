@@ -8,7 +8,10 @@ import { Gimnasio } from './pantallas/Gimnasio';
 import { Inicio } from './pantallas/Inicio';
 import { Plan } from './pantallas/Plan';
 import { Sesion } from './pantallas/Sesion';
-import { db } from './datos/db';
+import { EditarEjercicio, Ejercicios } from './pantallas/Ejercicios';
+import { Progreso } from './pantallas/Progreso';
+import { cambiarPrueba, db, enPrueba } from './datos/db';
+import { prepararPrueba } from './datos/inventados';
 
 /** Cambia de pantalla con la parte de la dirección que va después de #. */
 export const ir = (ruta: string, sinRegreso = false) => {
@@ -16,7 +19,17 @@ export const ir = (ruta: string, sinRegreso = false) => {
 };
 const leer = () => location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
 
+/** Prepara los datos inventados antes de mostrar nada, y deja claro en cada pantalla que no son tuyos. */
 export function App() {
+  const [lista, setLista] = useState(!enPrueba);
+  const [error, setError] = useState<Error | null>(null);
+  useEffect(() => { if (enPrueba) prepararPrueba().then(() => setLista(true), setError); }, []);
+  if (error) throw error;
+  if (!enPrueba) return <Pantallas />;
+  return <><div className="prueba" role="status"><span>Datos inventados</span><button onClick={() => cambiarPrueba(false)}>Volver a los míos</button></div>{lista ? <Pantallas /> : <Esperando />}</>;
+}
+
+function Pantallas() {
   const [ruta, setRuta] = useState(leer);
   useEffect(() => {
     const cambiar = () => { setRuta(leer()); window.scrollTo(0, 0); };
@@ -33,6 +46,9 @@ export function App() {
     case 'sesion': return <Sesion />;
     case 'cierre': return <Cierre key={dato} id={dato} />;
     case 'plan': return <Plan />;
+    case 'progreso': return <Progreso />;
+    case 'ejercicios': return <Ejercicios />;
+    case 'ejercicio': return <EditarEjercicio key={dato} id={dato} />;
     case 'gimnasio': return <Gimnasio key={dato} id={dato} />;
     default: return <Inicio />;
   }

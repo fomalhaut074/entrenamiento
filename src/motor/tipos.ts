@@ -23,6 +23,8 @@ export interface Ejercicio {
   pesado: boolean;
   /** Series, mínimo y máximo de repeticiones cuando no viene del plan. */
   base: [number, number, number];
+  /** Lo agregaste tú: se puede borrar. */
+  propio?: boolean;
 }
 
 export interface Equipo { id: string; nombre: string }
@@ -152,6 +154,7 @@ export interface Sesion {
   dia: Dia;
   fase: Fase;
   gimnasio: string;
+  gimnasioId?: string;
   equipo: EquipoDisponible;
   inicio: number;
   fin: number | null;

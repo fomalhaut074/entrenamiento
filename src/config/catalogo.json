@@ -1,4 +1,5 @@
 {
+  "musculos": ["pecho", "espalda", "hombros", "bíceps", "tríceps", "antebrazo", "trapecio", "abdomen", "cuádriceps", "isquios", "glúteos", "aductores", "pantorrilla"],
   "equipos": [
     { "id": "rack", "nombre": "Rack y barra", "disponible": true },
     { "id": "press-banca", "nombre": "Press banca", "disponible": true },

@@ -72,7 +72,7 @@ export function Antes({ dia }: { dia: string }) {
   const empezar = async () => {
     setOcupado(true);
     try {
-      await crearSesion({ bloque: p.bloque, semana: p.semana, dia, equipo: conEquipo(cambios), gimnasio: gym.nombre, sinSubida });
+      await crearSesion({ bloque: p.bloque, semana: p.semana, dia, equipo: conEquipo(cambios), gimnasio: gym.nombre, gimnasioId: gym.id, sinSubida });
       ir('sesion', true);
     } catch {
       setOcupado(false);

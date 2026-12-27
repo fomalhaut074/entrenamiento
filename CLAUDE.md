@@ -11,12 +11,13 @@ Las instrucciones completas y el diseño aprobado están fuera del repositorio, 
 - `npm run build`: revisa tipos y construye `dist/`.
 - `npm run e2e`: recorre `dist/` en Chrome sin internet y deja capturas en `pruebas/capturas/`. Corre antes `npm run build`. Con `URL_APP=https://...` prueba la versión publicada.
 - `npm run ventanas`: con `npm run preview` abierto, prueba dos ventanas a la vez y el paso a segundo plano.
+- `npm run progreso`: con `npm run preview` abierto, prueba gráficas, datos inventados, catálogo y gimnasio.
 - Publicar: subir a `main`. GitHub Actions prueba, construye y publica en Pages.
 
 ## Estructura
 
 - `src/config/`: `reglas.json` (todos los números), `plan.json` (los 9 bloques) y `catalogo.json` (ejercicios, equipo, discos).
-- `src/motor/`: funciones puras, sin pantallas ni base de datos. `sesion.ts` tiene todo lo que puede pasar en una sesión (`reducir`), `objetivos.ts` los pesos, `plan.ts` la posición en el año, `discos.ts`, `volumen.ts`, `semana.ts`, `sustitutos.ts`, `csv.ts`.
+- `src/motor/`: funciones puras, sin pantallas ni base de datos. `sesion.ts` tiene todo lo que puede pasar en una sesión (`reducir`), `objetivos.ts` los pesos, `plan.ts` la posición en el año, `discos.ts`, `volumen.ts`, `semana.ts`, `sustitutos.ts`, `csv.ts`, `progreso.ts` (lo que muestran las gráficas).
 - `src/datos/`: Dexie (`db.ts`), datos iniciales (`semilla.ts`), lecturas y escrituras (`consultas.ts`) y el hook que guarda cada cambio (`usarSesion.ts`).
 - `src/pantallas/` y `src/componentes/`: interfaz.
 
@@ -33,9 +34,13 @@ Las instrucciones completas y el diseño aprobado están fuera del repositorio, 
 - **No hay avisos médicos ni de mareo:** el dueño pidió no incluirlos. Tampoco hay series de calentamiento.
 - **CSV:** los rangos van como "8 a 10" porque Excel convierte "8-10" en fecha. Un día saltado sale en `sesiones.csv` con la nota "Día saltado". Las sesiones abiertas no se exportan.
 - **Nunca pantalla en blanco:** `Resguardo` atrapa errores, `Esperando` explica cuando la base no responde y `vigilar` avisa si algo tarda en guardarse. Al pasar a segundo plano la app suelta la base, porque una ventana congelada bloquea a las demás (causa probable de la pantalla en blanco del 27 dic 2026: se reprodujo en computadora, no se confirmó en el teléfono).
+- **Datos inventados:** viven en otra base (`entrenamiento-prueba`), se eligen con una marca en `sessionStorage` y se borran al salir. Ahí no se puede entrenar y los CSV salen con `INVENTADO_`. `inventados.ts` usa el motor real y siempre da lo mismo.
+- **Progreso no recomienda nada**, solo muestra. Un cambio menor a 4 % de 1RM es ruido; las repeticiones con el mismo peso suman el RIR; no se cuentan descargas ni se mezclan series alternadas con normales.
+- **Gimnasio:** cada cambio es una función que se aplica al gimnasio y también a la sesión abierta (`cambiarGimnasio`).
+- **Catálogo:** si un ejercicio ya tiene registros no se cambia con qué se hace ni cómo se mide. Solo se borran los propios que no están en el plan.
 - **Migraciones:** nunca edites `version(1)` en `db.ts`; agrega `version(2)` con su `upgrade`.
 - **Versiones nuevas:** la app pregunta antes de actualizarse, y nunca durante una sesión.
 
 ## Fases
 
-1. Entrenar: hecha. 2. Progreso, volumen detallado, inventario de discos y catálogo editable. 3. Plan editable. 4. Entrenador. 5. Importación y copias JSON.
+1. Entrenar: hecha. 2. Progreso, volumen detallado, inventario de discos y catálogo editable: hecha. 3. Plan editable. 4. Entrenador. 5. Importación y copias JSON.

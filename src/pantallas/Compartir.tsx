@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Hoja, Opciones } from '../componentes/ui';
 import { cargarTodas } from '../datos/consultas';
-import { db, guardarAjuste } from '../datos/db';
+import { db, enPrueba, guardarAjuste } from '../datos/db';
 import { alTerminarDeGuardar } from '../datos/usarSesion';
 import { generarCSV } from '../motor/csv';
 import { fechaISO, sumarDias } from '../motor/formato';
@@ -24,7 +24,7 @@ async function preparar(rango: Rango) {
     desde = sesiones[0] ? fechaISO(sesiones[0].sesion.inicio) : hoy;
   }
   const csv = generarCSV({ sesiones, estados: estados.filter((e) => e.fecha >= desde), medidas: medidas.filter((m) => m.fecha >= desde) });
-  const archivos = Object.entries(csv).map(([n, t]) => new File([t], `${n}_${hoy}.csv`, { type: 'text/csv' }));
+  const archivos = Object.entries(csv).map(([n, t]) => new File([t], `${enPrueba ? 'INVENTADO_' : ''}${n}_${hoy}.csv`, { type: 'text/csv' }));
   return { archivos, ids: sesiones.map((s) => s.sesion.id) };
 }
 

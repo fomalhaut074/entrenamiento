@@ -7,7 +7,7 @@ import { usarAtras, usarInstalar, usarPersistencia } from '../componentes/telefo
 import { CampoNumero, Hoja, Opciones, Paso } from '../componentes/ui';
 import reglas from '../config/reglas.json';
 import { cargarMemoria, cargarPlan, cargarTodas, descartarSesion, prepararEjercicios, saltarDia } from '../datos/consultas';
-import { ajuste, db } from '../datos/db';
+import { ajuste, cambiarPrueba, db, enPrueba } from '../datos/db';
 import { diasEntre, fechaCorta, fechaISO, lista, mayuscula, minuscula, series as nSeries, sumarDias, uno } from '../motor/formato';
 import { faseDe, posicionActual, semanaAnterior, seriesDe, seriesDelDia } from '../motor/plan';
 import { minutosEstimados } from '../motor/sesion';
@@ -58,7 +58,8 @@ export function Inicio() {
           <div className="sobre">{p.bloque.nombre}, semana {p.semana} de {p.bloque.semanas}{faseDe(p.bloque, p.semana) === 'descarga' ? ', descarga' : ''}</div>
           <h1>{dia === p.pendientes[0] ? `Hoy toca el día ${dia}` : `Hoy harás el día ${dia}`}</h1>
           <p>{resumen}</p>
-          <button className="oscuro" onClick={() => ir('antes/' + dia)}>Empezar día {dia}</button>
+          {enPrueba ? <button className="oscuro" onClick={() => cambiarPrueba(false)}>Volver a mis datos para entrenar</button>
+            : <button className="oscuro" onClick={() => ir('antes/' + dia)}>Empezar día {dia}</button>}
         </> : <><h1>Terminaste el plan</h1><p>Completaste los nueve bloques. Comparte tus CSV para revisarlos.</p></>}
       </header>
       <div className="cuerpo">
@@ -100,7 +101,9 @@ export function Inicio() {
           </p>
         </section>
         <section className="accesos">
+          <button className="borde" onClick={() => ir('progreso')}>Progreso</button>
           <button className="borde" onClick={() => ir('plan')}>Plan</button>
+          <button className="borde" onClick={() => ir('ejercicios')}>Ejercicios</button>
           <button className="borde" onClick={() => ir('gimnasio/' + gimnasio.id)}>Gimnasio</button>
         </section>
       </div>

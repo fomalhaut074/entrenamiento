@@ -3,10 +3,10 @@ import { pesosPosibles } from '../motor/discos';
 import { textoSerie } from '../motor/formato';
 import { calcularObjetivos, type Historial } from '../motor/objetivos';
 import { faseDe, seriesDe } from '../motor/plan';
-import { empezar, navInicial } from '../motor/sesion';
+import { empezar, navInicial, reducir } from '../motor/sesion';
 import { proponerSustitutos, sepuede } from '../motor/sustitutos';
 import type {
-  BloqueCompleto, Dia, Ejercicio, EjercicioDeSesion, EjercicioPlaneado, EquipoDisponible, EstadoSesion, Marca, Nivel, Sesion
+  BloqueCompleto, Dia, Ejercicio, EjercicioDeSesion, EjercicioPlaneado, EquipoDisponible, EstadoSesion, Marca, MedidaCorporal, Nivel, Sesion
 } from '../motor/tipos';
 import { ajuste, db } from './db';
 
@@ -49,6 +49,22 @@ export async function guardarCambios(antes: EstadoSesion, ahora: EstadoSesion) {
   });
 }
 
+/**
+ * Cambia un gimnasio y, si estás entrenando ahí, también la sesión abierta.
+ * Recibe una función y no un valor: así el cambio se aplica sobre lo último guardado.
+ */
+export async function cambiarGimnasio(id: string, f: (e: EquipoDisponible) => Partial<EquipoDisponible>) {
+  await db.transaction('rw', db.gimnasios, db.sesiones, db.ejerciciosSesion, db.series, async () => {
+    const g = await db.gimnasios.get(id);
+    if (!g) throw new Error('Ese gimnasio ya no existe');
+    await db.gimnasios.put({ ...g, ...f(g) });
+    const abierta = await db.sesiones.where('estado').equals('abierta').first();
+    if (!abierta || (abierta.gimnasioId ? abierta.gimnasioId !== id : abierta.gimnasio !== g.nombre)) return;
+    const s = (await cargarSesion(abierta.id))!;
+    await guardarCambios(s, reducir(s, { tipo: 'equipo', cambio: f(s.sesion.equipo) }));
+  });
+}
+
 export async function descartarSesion(id: string) {
   await db.transaction('rw', db.sesiones, db.ejerciciosSesion, db.series, async () => {
     await db.sesiones.delete(id);
@@ -66,7 +82,12 @@ export interface Memoria {
 
 /** Lo que ya sabe la app de ti: sesiones cerradas, marcas y último peso. */
 export async function cargarMemoria(): Promise<Memoria> {
-  const [todas, marcas, medidas] = await Promise.all([cargarTodas(), ajuste<Record<string, Marca>>('marcas'), db.medidas.orderBy('fecha').reverse().toArray()]);
+  const [todas, marcas, medidas] = await Promise.all([cargarTodas(), ajuste<Record<string, Marca>>('marcas'), db.medidas.orderBy('fecha').toArray()]);
+  return memoriaDe(todas, marcas ?? {}, medidas);
+}
+
+/** Recibe las sesiones y las medidas de la más antigua a la más reciente. */
+export function memoriaDe(todas: EstadoSesion[], marcas: Record<string, Marca>, medidas: MedidaCorporal[]): Memoria {
   const historial: Memoria['historial'] = new Map();
   for (const s of todas.filter((x) => x.sesion.estado === 'cerrada').reverse()) {
     for (const e of s.ejercicios) {
@@ -78,7 +99,7 @@ export async function cargarMemoria(): Promise<Memoria> {
       historial.set(e.hecho.id, h);
     }
   }
-  return { historial, marcas: marcas ?? {}, pesoCorporal: medidas.find((m) => m.peso !== null)?.peso ?? null };
+  return { historial, marcas, pesoCorporal: medidas.findLast((m) => m.peso !== null)?.peso ?? null };
 }
 
 export function objetivosPara(e: Ejercicio, item: EjercicioPlaneado, series: number, bloque: BloqueCompleto, semana: number, equipo: EquipoDisponible, m: Memoria) {
@@ -134,12 +155,12 @@ export function prepararEjercicios(p: Preparacion): EjercicioDeSesion[] {
   return filas;
 }
 
-export async function crearSesion(p: Omit<Preparacion, 'sesionId' | 'catalogo' | 'memoria'> & { gimnasio: string }): Promise<string> {
+export async function crearSesion(p: Omit<Preparacion, 'sesionId' | 'catalogo' | 'memoria'> & { gimnasio: string; gimnasioId?: string }): Promise<string> {
   const [catalogo, memoria] = await Promise.all([db.ejercicios.toArray(), cargarMemoria()]);
   const id = nuevoId();
   const ahora = Date.now();
   const ejercicios = prepararEjercicios({ ...p, catalogo, memoria, sesionId: id });
-  const estado = empezar({ sesion: { ...filaSesion(p.bloque, p.semana, p.dia, id, ahora), equipo: p.equipo, gimnasio: p.gimnasio, seriesPlaneadas: ejercicios.reduce((n, e) => n + e.seriesPlan, 0) }, ejercicios, series: [] }, ahora);
+  const estado = empezar({ sesion: { ...filaSesion(p.bloque, p.semana, p.dia, id, ahora), equipo: p.equipo, gimnasio: p.gimnasio, gimnasioId: p.gimnasioId, seriesPlaneadas: ejercicios.reduce((n, e) => n + e.seriesPlan, 0) }, ejercicios, series: [] }, ahora);
   await db.transaction('rw', db.sesiones, db.ejerciciosSesion, async () => {
     // Nunca hay dos sesiones abiertas a la vez.
     if (await db.sesiones.where('estado').equals('abierta').count()) throw new Error('Ya hay una sesión abierta');
@@ -149,7 +170,7 @@ export async function crearSesion(p: Omit<Preparacion, 'sesionId' | 'catalogo' |
   return id;
 }
 
-const filaSesion = (b: BloqueCompleto, semana: number, dia: Dia, id: string, ahora: number): Sesion => ({
+export const filaSesion = (b: BloqueCompleto, semana: number, dia: Dia, id: string, ahora: number): Sesion => ({
   id, estado: 'abierta', bloqueId: b.id, bloque: b.nombre, semana, dia, fase: faseDe(b, semana), gimnasio: '',
   equipo: { equipos: [], discos: [], barraKg: 20, barraZKg: null, saltos: { mancuerna: 2, barraz: 2.5, polea: 2.5, maquina: 2.5, lastre: 2.5 } },
   inicio: ahora, fin: null, seriesPlaneadas: 0, pesadez: null, nota: '', respaldada: false, nav: navInicial
