@@ -11,7 +11,8 @@
     "preview": "vite preview --port 4173 --strictPort",
     "e2e": "node pruebas/recorrido.mjs",
     "ventanas": "node pruebas/ventanas.mjs",
-    "progreso": "node pruebas/progreso.mjs"
+    "progreso": "node pruebas/progreso.mjs",
+    "planear": "node pruebas/planear.mjs"
   },
   "dependencies": {
     "@fontsource/barlow": "^6.0.1",

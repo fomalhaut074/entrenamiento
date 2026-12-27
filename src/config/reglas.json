@@ -1,5 +1,5 @@
 {
-  "volumen": { "directa": 1, "indirecta": 0.5, "avisoSesion": 11 },
+  "volumen": { "directa": 1, "indirecta": 0.5, "avisoSesion": 11, "maximoSemana": 17 },
   "unRM": { "repsMax": 8, "rirMax": 3 },
   "inicio": { "factorMarcas": 0.8, "seriesSemana1": 0.6667 },
   "progresion": { "semanaSubida": 5, "saltoMaximo": 0.05, "ruido": 0.04 },
@@ -18,5 +18,6 @@
   "estado": { "mediaBaja": 2.5, "suenoBajo": 6 },
   "medidas": { "semanas": 4, "cambioMinimo": 0.5 },
   "respaldo": { "dias": 7 },
+  "plan": { "maximoSemanas": 16 },
   "sesion": { "maximoSeries": 8, "segundosPorSerie": 45 }
 }

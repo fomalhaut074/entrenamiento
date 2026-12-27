@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Esperando } from './componentes/Resguardo';
 import { Antes } from './pantallas/Antes';
+import { EditarBloque } from './pantallas/Bloque';
 import { Bienvenida } from './pantallas/Bienvenida';
 import { Cierre } from './pantallas/Cierre';
 import { Gimnasio } from './pantallas/Gimnasio';
@@ -46,6 +47,7 @@ function Pantallas() {
     case 'sesion': return <Sesion />;
     case 'cierre': return <Cierre key={dato} id={dato} />;
     case 'plan': return <Plan />;
+    case 'bloque': return <EditarBloque key={dato} id={dato} />;
     case 'progreso': return <Progreso />;
     case 'ejercicios': return <Ejercicios />;
     case 'ejercicio': return <EditarEjercicio key={dato} id={dato} />;

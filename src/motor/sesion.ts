@@ -15,6 +15,7 @@ export type Accion =
   | { tipo: 'descanso'; segundos: number; ahora: number }
   | { tipo: 'fijarSeries'; ejId: string; n: number }
   | { tipo: 'motivo'; ejId: string; motivo: string }
+  | { tipo: 'resto'; ejId: string; resto: boolean }
   | { tipo: 'cortar'; ejId: string; motivo?: string; ahora: number; avanzar: boolean }
   | { tipo: 'unaMas'; ejId: string; motivo: string; ahora: number }
   | { tipo: 'terminar'; motivo: string; ahora: number }
@@ -237,11 +238,13 @@ export function reducir(s: EstadoSesion, a: Accion): EstadoSesion {
       const e = ejercicio(s, a.ejId);
       if (!e) return s;
       const n = Math.min(reglas.sesion.maximoSeries, Math.max(hechas(s, e.id), a.n));
-      return conEj(s, e.id, { seriesHoy: n, motivo: '' });
+      return conEj(s, e.id, { seriesHoy: n, motivo: '', resto: !!e.resto && n !== e.seriesPlan });
     }
     case 'motivo': return conEj(s, a.ejId, { motivo: a.motivo });
+    case 'resto': return conEj(s, a.ejId, { resto: a.resto });
     case 'cortar': {
-      const r = conEj(s, a.ejId, { seriesHoy: hechas(s, a.ejId), motivo: a.motivo ?? '' });
+      // Lo que recortas hoy no pasa solo al plan: si quieres dejarlo, lo eliges al cerrar.
+      const r = conEj(s, a.ejId, { seriesHoy: hechas(s, a.ejId), motivo: a.motivo ?? '', resto: false });
       return a.avanzar ? avanzar(r, a.ahora) : r;
     }
     case 'unaMas': {
@@ -250,7 +253,7 @@ export function reducir(s: EstadoSesion, a: Accion): EstadoSesion {
     }
     case 'terminar': {
       const ejercicios = s.ejercicios.map((e) =>
-        faltan(s, e.id) > 0 ? { ...e, seriesHoy: hechas(s, e.id), motivo: a.motivo || e.motivo } : e);
+        faltan(s, e.id) > 0 ? { ...e, seriesHoy: hechas(s, e.id), motivo: a.motivo || e.motivo, resto: false } : e);
       return conNav({ ...s, ejercicios }, { modo: 'fin', regresoId: null, descansoFin: null, finEn: a.ahora });
     }
     case 'sustituir': {

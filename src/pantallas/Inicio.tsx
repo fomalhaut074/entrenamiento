@@ -9,7 +9,7 @@ import reglas from '../config/reglas.json';
 import { cargarMemoria, cargarPlan, cargarTodas, descartarSesion, prepararEjercicios, saltarDia } from '../datos/consultas';
 import { ajuste, cambiarPrueba, db, enPrueba } from '../datos/db';
 import { diasEntre, fechaCorta, fechaISO, lista, mayuscula, minuscula, series as nSeries, sumarDias, uno } from '../motor/formato';
-import { faseDe, posicionActual, semanaAnterior, seriesDe, seriesDelDia } from '../motor/plan';
+import { diasDe, faseDe, posicionActual, semanaAnterior, seriesDe, seriesDelDia } from '../motor/plan';
 import { minutosEstimados } from '../motor/sesion';
 import type { BloqueCompleto, MedidaCorporal } from '../motor/tipos';
 import { Compartir } from './Compartir';
@@ -60,7 +60,7 @@ export function Inicio() {
           <p>{resumen}</p>
           {enPrueba ? <button className="oscuro" onClick={() => cambiarPrueba(false)}>Volver a mis datos para entrenar</button>
             : <button className="oscuro" onClick={() => ir('antes/' + dia)}>Empezar día {dia}</button>}
-        </> : <><h1>Terminaste el plan</h1><p>Completaste los nueve bloques. Comparte tus CSV para revisarlos.</p></>}
+        </> : <><h1>Terminaste el plan</h1><p>Completaste todos los bloques. Para seguir, abre Plan y duplica el que quieras repetir.</p></>}
       </header>
       <div className="cuerpo">
         <Avisos bloque={p?.bloque ?? null} semana={p?.semana ?? 0} decidido={recs.some((r) => r.id === `subida:${p?.bloque.id}`)} nombres={new Map(catalogo.map((e) => [e.id, e.nombre]))} abierta={!!abierta} />
@@ -68,7 +68,7 @@ export function Inicio() {
           <section>
             <h2>Esta semana</h2>
             <div className="dias">
-              {p.bloque.dias.map(({ dia: k }) => {
+              {diasDe(p.bloque, p.semana).map(({ dia: k }) => {
                 const listo = p.listos[k];
                 const aMedias = abierta?.sesion.dia === k;
                 return (
@@ -130,7 +130,7 @@ function Avisos({ bloque, semana, decidido, nombres, abierta }: { bloque: Bloque
   const instalar = usarInstalar();
   const persistente = usarPersistencia();
   const suben = bloque && !decidido && !abierta && semana >= reglas.progresion.semanaSubida && faseDe(bloque, semana) === 'normal'
-    ? bloque.dias.flatMap((d) => d.ejercicios.filter((e) => e.seriesFin > e.seriesInicio)
+    ? diasDe(bloque, semana).flatMap((d) => d.ejercicios.filter((e) => e.seriesFin > e.seriesInicio)
       .map((e) => `${minuscula(nombres.get(e.ejercicioId) ?? '')} (${e.seriesInicio} a ${seriesDe(e, bloque, semana)})`)) : [];
   const decidir = (decision: 'aceptada' | 'rechazada') => void db.recomendaciones.put({
     id: `subida:${bloque!.id}`, fecha: fechaISO(Date.now()), regla: `Las series suben desde la semana ${reglas.progresion.semanaSubida}, como dice el plan`,

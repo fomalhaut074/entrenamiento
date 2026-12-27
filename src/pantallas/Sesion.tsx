@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ir } from '../App';
 import { Esperando } from '../componentes/Resguardo';
 import { avisar, prepararSonido, usarAhora, usarAtras, usarPantallaEncendida } from '../componentes/telefono';
+import type { DatosResto } from '../componentes/HastaCuando';
 import { Opciones, Paso } from '../componentes/ui';
 import reglas from '../config/reglas.json';
 import { cargarMemoria, cargarPlan, cargarTodas, nuevoId } from '../datos/consultas';
@@ -23,6 +24,8 @@ export interface Contexto {
   memoria: Memoria;
   bloque: BloqueCompleto;
   discos: Disco[];
+  /** Lo necesario para pasar un cambio de series al resto del bloque. */
+  datosResto: DatosResto;
   /** Series de la semana de un músculo: previstas y con los cambios de hoy. */
   semana: { plan: Record<string, number>; proyectado: Record<string, number> };
   abrir: (h: NombreHoja) => void;
@@ -51,8 +54,10 @@ export function Sesion() {
     return <main className="pantalla"><div className="cuerpo"><p>No hay una sesión abierta.</p><button className="principal" onClick={() => ir('', true)}>Ir al inicio</button></div></main>;
   }
   const sinSubida = ctx.recs.some((r) => r.id === `subida:${bloque.id}` && r.decision === 'rechazada');
-  const semana = volumenSemana(bloque, s.sesion.semana, [...ctx.todas.filter((t) => t.sesion.id !== s.sesion.id), s], new Map(ctx.catalogo.map((e) => [e.id, e])), sinSubida);
-  const c: Contexto = { s, hacer, catalogo: ctx.catalogo, memoria: ctx.memoria, bloque, discos: ctx.discos, semana, abrir: setHoja, cerrar: () => setHoja('') };
+  const porId = new Map(ctx.catalogo.map((e) => [e.id, e]));
+  const semana = volumenSemana(bloque, s.sesion.semana, [...ctx.todas.filter((t) => t.sesion.id !== s.sesion.id), s], porId, sinSubida);
+  const datosResto: DatosResto = { bloque, dia: s.sesion.dia, sesiones: ctx.todas.map((t) => t.sesion), catalogo: porId, sinSubida };
+  const c: Contexto = { s, hacer, catalogo: ctx.catalogo, memoria: ctx.memoria, bloque, discos: ctx.discos, datosResto, semana, abrir: setHoja, cerrar: () => setHoja('') };
   const { modo } = s.sesion.nav;
   return (
     <main className="pantalla sesion">

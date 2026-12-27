@@ -45,7 +45,7 @@ export function EditarEjercicio({ id }: { id: string }) {
   const d = useLiveQuery(async () => ({
     e: nuevo ? null : (await db.ejercicios.get(id)) ?? null, otros: await db.ejercicios.toArray(), equipos: await db.equipos.toArray(),
     usado: !nuevo && (await db.series.where('ejercicioId').equals(id).count()) > 0,
-    enPlan: !nuevo && (await db.sesionesPlaneadas.toArray()).some((s) => s.ejercicios.some((x) => x.ejercicioId === id))
+    enPlan: !nuevo && (await db.sesionesPlaneadas.toArray()).some((s) => [s, ...(s.previas ?? [])].some((v) => v.ejercicios.some((x) => x.ejercicioId === id)))
   }));
   const [cambios, setCambios] = useState<Partial<Ejercicio>>({});
   const [error, setError] = useState('');

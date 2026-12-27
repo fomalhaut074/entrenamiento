@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ir } from '../App';
 import { Esperando } from '../componentes/Resguardo';
 import { usarAtras } from '../componentes/telefono';
+import { HastaCuando, type DatosResto } from '../componentes/HastaCuando';
 import { CampoNumero, Opciones } from '../componentes/ui';
 import { cargarPlan, cargarTodas, descartarSesion } from '../datos/consultas';
 import { db } from '../datos/db';
@@ -39,6 +40,7 @@ export function Cierre({ id }: { id: string }) {
   const bloque = d.plan.find((b) => b.id === sesion.bloqueId);
   const sinSubida = d.recs.some((r) => r.id === `subida:${sesion.bloqueId}` && r.decision === 'rechazada');
   const v = bloque && volumenSemana(bloque, sesion.semana, [...d.todas.filter((t) => t.sesion.id !== id), s], new Map(d.catalogo.map((e) => [e.id, e])), sinSubida);
+  const datosResto: DatosResto | null = bloque && enCurso ? { bloque, dia: sesion.dia, sesiones: d.todas.map((t) => t.sesion), catalogo: new Map(d.catalogo.map((e) => [e.id, e])), sinSubida } : null;
   const orden = { alta: 0, media: 1, mantener: 2, ninguno: 3 };
   const nivel = (m: string) => bloque?.prioridades[m] ?? 'ninguno';
   const musculos = v ? [...new Set([...Object.keys(v.plan), ...Object.keys(v.hecho)])].sort((a, b) => orden[nivel(a)] - orden[nivel(b)] || (v.plan[b] ?? 0) - (v.plan[a] ?? 0)) : [];
@@ -84,6 +86,7 @@ export function Cierre({ id }: { id: string }) {
                   <span><b>{e.hecho.nombre}</b>{mias.length > 0 && <small>{mias.map((x) => textoSerie(x, e)).join(', ')}</small>}{dif && <small className="dif">{dif}</small>}</span>
                   {mias.length > 0 && <span className="accion">{ver ? 'Cerrar' : 'Editar'}</span>}
                 </button>
+                {datosResto && mias.length > 0 && dif && <HastaCuando e={e} n={mias.length} d={datosResto} elegir={(resto) => hacer({ tipo: 'resto', ejId: e.id, resto })} />}
                 {ver && <div className="editar">
                   <span /><span>{e.hecho.carga === 'lastre' ? 'Lastre' : 'Kilos'}</span><span>{mayuscula(palabra[e.hecho.medida])}</span><span>RIR</span><span />
                   {mias.map((x, k) => (

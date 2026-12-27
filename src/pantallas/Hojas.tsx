@@ -1,12 +1,14 @@
 // Las ventanas que se abren encima de la sesión.
 import { useState } from 'react';
 import { ir } from '../App';
+import { HastaCuando, restoDe } from '../componentes/HastaCuando';
 import { Hoja, Motivos, Opciones, Paso, PasoFila } from '../componentes/ui';
 import reglas from '../config/reglas.json';
 import { descartarSesion, itemLibre, itemParaSustituto, nuevoId, objetivosPara } from '../datos/consultas';
 import { alTerminarDeGuardar } from '../datos/usarSesion';
 import { bajar, pesosPosibles, subir } from '../motor/discos';
 import { lista, mayuscula, minuscula, num, salto, series as nSeries } from '../motor/formato';
+import { ejerciciosDelDia } from '../motor/plan';
 import { ejercicio, faltan, hechas, huecoParaAlternar, sinMas, sugerencia, totalHoy } from '../motor/sesion';
 import { proponerSustitutos } from '../motor/sustitutos';
 import type { Ejercicio, EjercicioDeSesion, EjercicioPlaneado, MasDatos as Mas } from '../motor/tipos';
@@ -138,7 +140,8 @@ export function CambiarSeries({ c }: { c: Contexto }) {
         menos={() => fijar(Math.max(d + 1, n - 1))} mas={() => fijar(n + 1)} sinMenos={n <= d + 1} sinMas={n >= reglas.sesion.maximoSeries} />
       <p className="fuerte">{efecto(c, e.hecho.musculo)}</p>
       {dif !== 0 && e.planeadoId && <Motivos lista={dif > 0 ? MAS_SERIES : MENOS} valor={e.motivo} elegir={(motivo) => hacer({ tipo: 'motivo', ejId: e.id, motivo })} />}
-      <p className="nota">Solo cambia hoy. El plan queda igual.</p>
+      <HastaCuando e={e} n={n} d={c.datosResto} elegir={(resto) => hacer({ tipo: 'resto', ejId: e.id, resto })} />
+      {e.resto && restoDe(e, n, c.datosResto) ? <p className="nota">El plan cambia cuando guardes la sesión. Ahí todavía puedes elegir "Solo hoy".</p> : <p className="nota">Solo cambia hoy. El plan queda igual.</p>}
       {d > 0 && <button className="borde" onClick={() => { hacer({ tipo: 'cortar', ejId: e.id, motivo: MENOS.includes(e.motivo) ? e.motivo : '', ahora: Date.now(), avanzar: true }); cerrar(); }}>Terminar aquí con {nSeries(d)}</button>}
       <button className="principal" onClick={cerrar}>Listo</button>
     </Hoja>
@@ -154,7 +157,7 @@ export function Sustituir({ c }: { c: Contexto }) {
   const alternativas = proponerSustitutos(base, catalogo, s.sesion.equipo.equipos, s.ejercicios.map((x) => x.hecho.id)).filter((x) => x.id !== e.hecho.id).slice(0, 4);
   const opciones = original && original.id !== e.hecho.id ? [original, ...alternativas] : alternativas;
   const cambiar = (nuevo: Ejercicio) => {
-    const deHoy = bloque.dias.find((d) => d.dia === s.sesion.dia)?.ejercicios.find((x) => x.ejercicioId === e.planeadoId);
+    const deHoy = ejerciciosDelDia(bloque, s.sesion.dia, s.sesion.semana).find((x) => x.ejercicioId === e.planeadoId);
     const item: EjercicioPlaneado = deHoy ?? itemLibre(base);
     const usado = nuevo.id === base.id ? item : itemParaSustituto(item, base, nuevo);
     const r = objetivosPara(nuevo, usado, Math.max(1, e.seriesHoy - hechas(s, e.id)), bloque, s.sesion.semana, s.sesion.equipo, memoria);

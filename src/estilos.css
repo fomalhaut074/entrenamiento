@@ -198,12 +198,32 @@ input[type='range'] { display: block; width: 100%; height: 44px; accent-color: v
 .cuerpo > .bloque { margin-bottom: -14px; }
 .bloque.aqui { border-color: var(--enlace); }
 .bloque[open] { padding-bottom: 14px; }
-.bloque summary { min-height: 64px; display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; list-style: none; font-size: 15px; }
+.bloque summary { min-height: 64px; padding: 10px 0; display: flex; flex-direction: column; gap: 4px; cursor: pointer; list-style: none; font-size: 15px; }
 .bloque summary::-webkit-details-marker { display: none; }
-.bloque summary b, .bloque summary small { display: block; }
-.bloque summary b { font-size: 18px; }
+.bloque summary b { font-size: 18px; line-height: 1.15; }
 .bloque summary small { font-size: 15px; }
-.bloque summary > span:last-child { text-align: right; flex-shrink: 0; }
+.bloque summary .entre { align-items: baseline; }
+.bloque summary .entre > span { flex-shrink: 0; }
+.semanas { display: flex; align-items: flex-end; gap: 3px; height: 18px; margin-top: 3px; }
+.semanas i { flex: 1; max-width: 34px; }
+.semanas i, .semanas-leyenda i { height: 16px; border-radius: 3px; background: var(--apagado); border: 2px solid #8a9488; }
+.semanas i.hecha, .semanas-leyenda i.hecha { background: var(--texto); border-color: var(--texto); }
+.semanas i.actual, .semanas-leyenda i.actual { background: var(--barra); border-color: var(--enlace); }
+.semanas i.descarga, .semanas-leyenda i.descarga { height: 9px; }
+.semanas-leyenda { flex-wrap: wrap; font-size: 14px; gap: 6px 12px; margin-bottom: -12px; }
+.semanas-leyenda i { width: 16px; }
+.principal.chico { min-height: 52px; font-size: 17px; margin-bottom: 10px; }
+.acciones { padding-bottom: 12px; }
+.acciones .borde { min-height: 48px; }
+.acciones .borde:disabled, .dos .borde:disabled { color: #8a9488; }
+.agregar { margin-top: 10px; color: var(--enlace); }
+.prioridad { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 10px; padding: 4px 0; font-weight: 600; }
+.prioridad .campo { min-height: 46px; }
+.orden { align-items: start; }
+.orden h3 { padding: 0 0 6px; }
+.orden ol { margin: 0; padding-left: 20px; font-size: 15px; }
+.orden li { padding: 3px 0; }
+.orden .distinto { font-weight: 700; }
 @media (prefers-reduced-motion: no-preference) { .hoja { animation: subir .16s ease-out; } @keyframes subir { from { transform: translateY(24px); opacity: .4; } } .arriba .hoja { animation: none; } }
 
 /* Gráficas */

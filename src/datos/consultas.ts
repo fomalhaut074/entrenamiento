@@ -1,9 +1,10 @@
 // Puente entre la base de datos y el motor: lee filas, llama al motor y guarda el resultado.
 import { pesosPosibles } from '../motor/discos';
-import { textoSerie } from '../motor/formato';
+import { lista, minuscula, textoSerie } from '../motor/formato';
 import { calcularObjetivos, type Historial } from '../motor/objetivos';
-import { faseDe, seriesDe } from '../motor/plan';
-import { empezar, navInicial, reducir } from '../motor/sesion';
+import { ejerciciosDelDia, faseDe, seriesDe } from '../motor/plan';
+import { semanaLibre, seriesAlResto } from '../motor/planear';
+import { empezar, hechas, navInicial, reducir } from '../motor/sesion';
 import { proponerSustitutos, sepuede } from '../motor/sustitutos';
 import type {
   BloqueCompleto, Dia, Ejercicio, EjercicioDeSesion, EjercicioPlaneado, EquipoDisponible, EstadoSesion, Marca, MedidaCorporal, Nivel, Sesion
@@ -36,11 +37,64 @@ export async function cargarTodas(): Promise<EstadoSesion[]> {
   }));
 }
 
+// ---- Cambios al plan ----
+const TABLAS_PLAN = [db.bloques, db.prioridades, db.sesionesPlaneadas, db.ajustes];
+export interface UltimoCambio { cuando: number; descripcion: string; plan: BloqueCompleto[] }
+
+async function escribirPlan(plan: BloqueCompleto[]) {
+  await Promise.all([db.bloques.clear(), db.prioridades.clear(), db.sesionesPlaneadas.clear()]);
+  await db.bloques.bulkAdd(plan.map(({ dias: _, prioridades: __, ...b }) => b));
+  await db.prioridades.bulkAdd(plan.flatMap((b) => Object.entries(b.prioridades).map(([musculo, nivel]) => ({ id: `${b.id}:${musculo}`, bloqueId: b.id, musculo, nivel }))));
+  await db.sesionesPlaneadas.bulkAdd(plan.flatMap((b) => b.dias));
+}
+
+/** Guarda el plan nuevo y conserva el anterior para poder deshacer. */
+export async function guardarPlan(antes: BloqueCompleto[], ahora: BloqueCompleto[], descripcion: string) {
+  await db.transaction('rw', TABLAS_PLAN, async () => {
+    if (JSON.stringify(await cargarPlan()) !== JSON.stringify(antes)) throw new Error('El plan cambió en otra ventana. Vuelve a abrir esta pantalla.');
+    await escribirPlan(ahora);
+    await db.ajustes.put({ clave: 'planAnterior', valor: { cuando: Date.now(), descripcion, plan: antes } satisfies UltimoCambio });
+  });
+}
+
+/** Solo se puede deshacer antes de la siguiente sesión: después, el plan nuevo ya es parte de lo que hiciste. */
+export async function cambioPorDeshacer(): Promise<UltimoCambio | null> {
+  const u = (await db.ajustes.get('planAnterior'))?.valor as UltimoCambio | undefined;
+  return u && !(await db.sesiones.where('inicio').above(u.cuando).count()) ? u : null;
+}
+export async function deshacerPlan() {
+  await db.transaction('rw', [...TABLAS_PLAN, db.sesiones], async () => {
+    const u = await cambioPorDeshacer();
+    if (!u) return;
+    await escribirPlan(u.plan);
+    await db.ajustes.delete('planAnterior');
+  });
+}
+
+async function pasarAlPlan(s: EstadoSesion) {
+  const { bloqueId, dia } = s.sesion;
+  const [plan, sesiones, rec] = await Promise.all([cargarPlan(), db.sesiones.where('bloqueId').equals(bloqueId).toArray(), db.recomendaciones.get(`subida:${bloqueId}`)]);
+  let bloque = plan.find((b) => b.id === bloqueId);
+  const nombres: string[] = [];
+  for (const e of s.ejercicios) {
+    if (!bloque || !e.resto || !e.planeadoId || e.planeadoId !== e.hecho.id) continue;
+    const r = seriesAlResto(bloque, dia, e.planeadoId, semanaLibre(sesiones, bloqueId, dia), hechas(s, e.id), rec?.decision === 'rechazada');
+    if (r?.tipo !== 'cambio') continue;
+    bloque = r.bloque;
+    nombres.push(minuscula(e.hecho.nombre));
+  }
+  if (nombres.length) await guardarPlan(plan, plan.map((b) => (b.id === bloqueId ? bloque! : b)), `Series de ${lista(nombres)}, día ${dia}`);
+}
+
 /** Guarda solo las filas que cambiaron, todo o nada (una "transacción"). */
 export async function guardarCambios(antes: EstadoSesion, ahora: EstadoSesion) {
   const viejos = new Set<unknown>([...antes.ejercicios, ...antes.series]);
   const idsE = new Set(ahora.ejercicios.map((e) => e.id)), idsS = new Set(ahora.series.map((s) => s.id));
-  await db.transaction('rw', db.sesiones, db.ejerciciosSesion, db.series, async () => {
+  // Al cerrar, lo que elegiste para "el resto del bloque" se guarda junto con la sesión: o las dos cosas o ninguna.
+  const alPlan = antes.sesion.estado === 'abierta' && ahora.sesion.estado === 'cerrada' && ahora.ejercicios.some((e) => e.resto);
+  const tablas = [db.sesiones, db.ejerciciosSesion, db.series, ...(alPlan ? [...TABLAS_PLAN, db.recomendaciones] : [])];
+  await db.transaction('rw', tablas, async () => {
+    if (alPlan) await pasarAlPlan(ahora);
     if (ahora.sesion !== antes.sesion) await db.sesiones.put(ahora.sesion);
     await db.ejerciciosSesion.bulkPut(ahora.ejercicios.filter((e) => !viejos.has(e)));
     await db.series.bulkPut(ahora.series.filter((s) => !viejos.has(s)));
@@ -128,7 +182,7 @@ interface Preparacion { bloque: BloqueCompleto; semana: number; dia: Dia; equipo
 /** Arma los ejercicios del día y cambia los que hoy no se pueden hacer. */
 export function prepararEjercicios(p: Preparacion): EjercicioDeSesion[] {
   const porId = new Map(p.catalogo.map((e) => [e.id, e]));
-  const plan = p.bloque.dias.find((d) => d.dia === p.dia)?.ejercicios ?? [];
+  const plan = ejerciciosDelDia(p.bloque, p.dia, p.semana);
   const usados = plan.map((e) => e.ejercicioId);
   const filas = plan.flatMap((item, posicion): EjercicioDeSesion[] => {
     const original = porId.get(item.ejercicioId);

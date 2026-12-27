@@ -2,7 +2,7 @@
 import reglas from '../config/reglas.json';
 import { fechaISO, sumarDias } from './formato';
 import { unRM } from './objetivos';
-import { posicionActual } from './plan';
+import { diasDe, posicionActual } from './plan';
 import { volumenHecho, volumenSemana } from './semana';
 import type { BloqueCompleto, Dia, Ejercicio, EstadoSesion, MedidaCorporal, Serie, Volumen } from './tipos';
 
@@ -96,7 +96,7 @@ export function historialVolumen(plan: BloqueCompleto[], sesiones: EstadoSesion[
       const { plan: previsto, hecho } = volumenSemana(bloque, semana, mias, catalogo, sinSubida.has(bloque.id));
       r.push({
         bloque, semana, plan: previsto, hecho, enCurso,
-        dias: bloque.dias.map(({ dia }) => { const s = mias.find((x) => x.sesion.dia === dia); return { dia, hecho: s ? volumenHecho(s) : {} }; })
+        dias: diasDe(bloque, semana).map(({ dia }) => { const s = mias.find((x) => x.sesion.dia === dia); return { dia, hecho: s ? volumenHecho(s) : {} }; })
       });
       if (enCurso) return r;
     }

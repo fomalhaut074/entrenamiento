@@ -1,5 +1,5 @@
 // Textos y fechas. Las fechas usan la hora de tu teléfono, no la de Londres.
-import type { EjercicioDeSesion, Medida, ObjetivoSerie, Serie, TipoCarga } from './tipos';
+import type { EjercicioDeSesion, EjercicioPlaneado, Medida, ObjetivoSerie, Serie, TipoCarga } from './tipos';
 
 export const num = (x: number) => String(Math.round(x * 100) / 100);
 export const uno = (x: number) => (Math.round(x * 10) / 10).toFixed(1);
@@ -53,5 +53,8 @@ export const textoSerie = (s: Serie, e: EjercicioDeSesion, conKg = false) =>
 const rango = (a: number, b: number, sep: string) => (a === b ? String(a) : `${a}${sep}${b}`);
 export const textoObjetivo = (o: ObjetivoSerie, medida: Medida) =>
   `${rango(o.repsMin, o.repsMax, '–')}${abreviatura[medida]} a RIR ${rango(o.rirMin, o.rirMax, '–')}`;
+/** Lo que pide el plan: "3→4 × 5–8". */
+export const receta = (e: EjercicioPlaneado, medida: Medida) =>
+  `${rango(e.seriesInicio, e.seriesFin, '→')} × ${e.pesada ? `${rango(...e.pesada, '–')} y ` : ''}${rango(e.repsMin, e.repsMax, '–')}${abreviatura[medida]}`;
 /** Para CSV: "8 a 10", porque Excel convierte "8-10" en una fecha. */
 export const rangoCSV = (a: number, b: number) => rango(a, b, ' a ');

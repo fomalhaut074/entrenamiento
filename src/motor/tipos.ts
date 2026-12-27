@@ -68,9 +68,22 @@ export interface EjercicioPlaneado {
   /** Rango de la única serie pesada; null si no lleva. */
   pesada: [number, number] | null;
   alternaCon: string | null;
+  /** Series fijas en la descarga; sin esto son la mitad. */
+  descarga?: number;
 }
 
-export interface SesionPlaneada { id: string; bloqueId: string; dia: Dia; ejercicios: EjercicioPlaneado[] }
+export interface SesionPlaneada {
+  id: string;
+  bloqueId: string;
+  dia: Dia;
+  /** Receta vigente. Para saber la de una semana concreta usa `diasDe` o `ejerciciosDe`. */
+  ejercicios: EjercicioPlaneado[];
+  /** Recetas anteriores, cada una hasta su semana: así editar el plan no cambia lo que ya hiciste. */
+  previas?: { hasta: number; ejercicios: EjercicioPlaneado[] }[];
+  /** Primera y última semana del día, si se agregó o se quitó a medio bloque. */
+  desde?: number;
+  hasta?: number;
+}
 
 export interface BloqueCompleto extends Bloque { dias: SesionPlaneada[]; prioridades: Record<string, Nivel> }
 
@@ -101,6 +114,8 @@ export interface EjercicioDeSesion {
   parejaId: string | null;
   /** true si hiciste una parte y sustituiste el resto. */
   dividido: boolean;
+  /** Al cerrar la sesión, estas series pasan al resto del bloque. */
+  resto?: boolean;
   antes: string;
   aviso: string;
 }

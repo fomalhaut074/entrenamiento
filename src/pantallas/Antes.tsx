@@ -7,7 +7,7 @@ import reglas from '../config/reglas.json';
 import { cargarMemoria, cargarPlan, crearSesion, prepararEjercicios } from '../datos/consultas';
 import { ajuste, db, guardarAjuste } from '../datos/db';
 import { fechaISO, minuscula, num } from '../motor/formato';
-import { posicionActual } from '../motor/plan';
+import { ejerciciosDelDia, posicionActual } from '../motor/plan';
 import type { EstadoDiario } from '../motor/tipos';
 
 const PREGUNTAS = [['energia', 'Energía'], ['cuerpo', 'Cuerpo recuperado'], ['bienestar', 'Bienestar general'], ['calma', 'Calma, sin estrés'], ['ganas', 'Ganas de entrenar']] as const;
@@ -43,7 +43,7 @@ export function Antes({ dia }: { dia: string }) {
     barraKg: gym.barraKg, barraZKg: gym.barraZKg, saltos: gym.saltos
   });
   const armar = (c: Record<string, boolean>) => prepararEjercicios({ bloque: p.bloque, semana: p.semana, dia, equipo: conEquipo(c), catalogo: d.catalogo, memoria: d.memoria, sinSubida, sesionId: '' });
-  const usados = new Set((p.bloque.dias.find((x) => x.dia === dia)?.ejercicios ?? []).flatMap((e) => d.catalogo.find((c) => c.id === e.ejercicioId)?.equipo ?? []));
+  const usados = new Set((ejerciciosDelDia(p.bloque, dia, p.semana)).flatMap((e) => d.catalogo.find((c) => c.id === e.ejercicioId)?.equipo ?? []));
   const chips = [
     ...d.equipos.filter((e) => verTodo || usados.has(e.id)).map((e) => ({ clave: e.id, nombre: e.nombre, on: hay(e.id, gym.equipos.includes(e.id)) })),
     ...[1, 1.25].map((kg) => ({ clave: 'disco' + kg, nombre: `Discos de ${kg} kg`, on: hay('disco' + kg, gym.discos.some((x) => x.kg === kg)) }))
