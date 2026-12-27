@@ -1,6 +1,7 @@
 // Un "hook" conecta datos con pantallas: cuando la sesión cambia, React vuelve a dibujar.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { reducir, type Accion } from '../motor/sesion';
+import { vigilar } from '../componentes/Resguardo';
 import type { EstadoSesion } from '../motor/tipos';
 import { cargarSesion, guardarCambios } from './consultas';
 
@@ -31,7 +32,7 @@ export function usarSesion(id: string | null) {
     actual.current = ahora;
     setEstado(ahora);
     // Cada cambio se escribe en orden, justo después de tocarlo.
-    cola = cola.then(() => guardarCambios(antes, ahora)).then(() => setError(false), () => setError(true));
+    cola = vigilar(cola.then(() => guardarCambios(antes, ahora)), setError).catch(() => {});
   }, []);
 
   return { estado, hacer, error };

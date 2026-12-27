@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ir } from '../App';
+import { Esperando } from '../componentes/Resguardo';
 import { Opciones, PasoFila } from '../componentes/ui';
 import reglas from '../config/reglas.json';
 import { cargarMemoria, cargarPlan, crearSesion, prepararEjercicios } from '../datos/consultas';
@@ -27,7 +28,7 @@ export function Antes({ dia }: { dia: string }) {
   const [nota, setNota] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
-  if (!d) return null;
+  if (!d) return <Esperando />;
   const p = posicionActual(d.plan, d.sesiones);
   const gym = d.gimnasios.find((g) => g.id === d.gimnasioId) ?? d.gimnasios[0];
   if (!p || !p.pendientes.includes(dia) || !gym) {

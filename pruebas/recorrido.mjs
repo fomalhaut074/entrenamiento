@@ -61,7 +61,12 @@ try {
   await p.getByText(/Tocan otra vez el/).waitFor();
   await captura('inicio', true);
   await toca('Plan', true); await titulo('Tu plan'); await captura('plan', true); await toca('Volver');
-  await toca('Gimnasio', true); await titulo('Tu gimnasio'); await captura('gimnasio', true); await toca('Volver');
+  await toca('Gimnasio', true); await titulo('Tu gimnasio'); await captura('gimnasio', true);
+  for (const [n, v] of [['Mancuernas', '2.5 kg'], ['Barra Z', '3 kg'], ['Poleas', '3 kg'], ['Máquinas', '3 kg'], ['Lastre', '3 kg']]) { await toca('Más: ' + n); assert.equal(await paso(n), v); }
+  await toca('Máquina de calf raise'); await p.waitForTimeout(200); await p.reload(); await titulo('Tu gimnasio');
+  assert.equal(await paso('Mancuernas'), '2.5 kg'); assert.equal(await boton('Máquina de calf raise').getAttribute('aria-pressed'), 'false');
+  await toca('Máquina de calf raise'); for (const n of ['Mancuernas', 'Barra Z', 'Poleas', 'Máquinas', 'Lastre']) await toca('Menos: ' + n);
+  await toca('Volver');
 
   await toca('Empezar día A'); await titulo('Antes de empezar');
   await toca('Barra Z', true); await p.getByText(/Curl con barra Z pasa a/).waitFor(); await toca('Barra Z', true);

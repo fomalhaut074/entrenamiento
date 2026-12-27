@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { ir } from '../App';
+import { Esperando } from '../componentes/Resguardo';
 import { usarAtras, usarInstalar, usarPersistencia } from '../componentes/telefono';
 import { CampoNumero, Hoja, Opciones, Paso } from '../componentes/ui';
 import reglas from '../config/reglas.json';
@@ -28,7 +29,7 @@ export function Inicio() {
   const [recuperar, setRecuperar] = useState('');
   const [verTodo, setVerTodo] = useState(false);
   usarAtras(hoja !== '', () => setHoja(''));
-  if (!datos) return null;
+  if (!datos) return <Esperando />;
 
   const { plan, todas, catalogo, memoria, medidas, recs, gimnasio, ultimoRespaldo } = datos;
   const hoy = fechaISO(Date.now());

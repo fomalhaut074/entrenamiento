@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { Esperando } from './componentes/Resguardo';
 import { Antes } from './pantallas/Antes';
 import { Bienvenida } from './pantallas/Bienvenida';
 import { Cierre } from './pantallas/Cierre';
@@ -24,7 +25,7 @@ export function App() {
   }, []);
   // undefined = todavía leyendo; null = primera vez.
   const marcas = useLiveQuery(async () => (await db.ajustes.get('marcas')) ?? null);
-  if (marcas === undefined) return null;
+  if (marcas === undefined) return <Esperando />;
   if (marcas === null) return <Bienvenida />;
   const [pantalla, dato = ''] = ruta;
   switch (pantalla) {

@@ -10,6 +10,7 @@ Las instrucciones completas y el diseño aprobado están fuera del repositorio, 
 - `npm test`: pruebas del motor y del guardado.
 - `npm run build`: revisa tipos y construye `dist/`.
 - `npm run e2e`: recorre `dist/` en Chrome sin internet y deja capturas en `pruebas/capturas/`. Corre antes `npm run build`. Con `URL_APP=https://...` prueba la versión publicada.
+- `npm run ventanas`: con `npm run preview` abierto, prueba dos ventanas a la vez y el paso a segundo plano.
 - Publicar: subir a `main`. GitHub Actions prueba, construye y publica en Pages.
 
 ## Estructura
@@ -31,6 +32,7 @@ Las instrucciones completas y el diseño aprobado están fuera del repositorio, 
 - **Barra Z:** se anota el peso total hasta que se escriba cuánto pesa la barra.
 - **No hay avisos médicos ni de mareo:** el dueño pidió no incluirlos. Tampoco hay series de calentamiento.
 - **CSV:** los rangos van como "8 a 10" porque Excel convierte "8-10" en fecha. Un día saltado sale en `sesiones.csv` con la nota "Día saltado". Las sesiones abiertas no se exportan.
+- **Nunca pantalla en blanco:** `Resguardo` atrapa errores, `Esperando` explica cuando la base no responde y `vigilar` avisa si algo tarda en guardarse. Al pasar a segundo plano la app suelta la base, porque una ventana congelada bloquea a las demás (causa probable de la pantalla en blanco del 27 dic 2026: se reprodujo en computadora, no se confirmó en el teléfono).
 - **Migraciones:** nunca edites `version(1)` en `db.ts`; agrega `version(2)` con su `upgrade`.
 - **Versiones nuevas:** la app pregunta antes de actualizarse, y nunca durante una sesión.
 

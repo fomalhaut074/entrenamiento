@@ -1,5 +1,7 @@
+import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ir } from '../App';
+import { Esperando, vigilar } from '../componentes/Resguardo';
 import { CampoNumero, PasoFila } from '../componentes/ui';
 import { nuevoId } from '../datos/consultas';
 import { db, guardarAjuste } from '../datos/db';
@@ -10,9 +12,18 @@ const SALTOS: [keyof Saltos, string][] = [['mancuerna', 'Mancuernas'], ['barraz'
 
 export function Gimnasio({ id }: { id: string }) {
   const d = useLiveQuery(async () => ({ gimnasios: await db.gimnasios.toArray(), equipos: await db.equipos.toArray(), discos: await db.discos.toArray() }));
-  if (!d) return null;
-  const g = d.gimnasios.find((x) => x.id === id) ?? d.gimnasios[0];
-  const poner = (cambio: Partial<Gym>) => void db.gimnasios.update(g.id, cambio);
+  // Lo que tocas se ve de inmediato; si el teléfono tarda en guardarlo, lo dice.
+  const [local, setLocal] = useState<Gym | null>(null);
+  const [error, setError] = useState(false);
+  const ultimo = useRef<Gym | null>(null);
+  if (!d) return <Esperando />;
+  const g = local ?? d.gimnasios.find((x) => x.id === id) ?? d.gimnasios[0];
+  const poner = (cambio: Partial<Gym>) => {
+    const nuevo = { ...(ultimo.current ?? g), ...cambio };
+    ultimo.current = nuevo;
+    setLocal(nuevo);
+    void vigilar(db.gimnasios.put(nuevo), setError).catch(() => {});
+  };
   const elegir = (x: string) => { void guardarAjuste('gimnasioId', x); ir('gimnasio/' + x, true); };
   const nuevo = async () => {
     const x = nuevoId();
@@ -21,6 +32,7 @@ export function Gimnasio({ id }: { id: string }) {
   };
   return (
     <main className="pantalla">
+      {error && <div className="error" role="alert">El último cambio todavía no se guarda. Cierra otras ventanas de la app y revisa el espacio de tu teléfono.</div>}
       <header className="cabecera">
         <div className="sobre entre"><span>Equipo y pesos</span><button className="subrayado" onClick={() => ir('', true)}>Volver</button></div>
         <h1>Tu gimnasio</h1><p>Lo que marques aquí queda guardado. Para quitar algo solo un día, hazlo antes de empezar.</p>

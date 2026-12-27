@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ir } from '../App';
+import { Esperando } from '../componentes/Resguardo';
 import { usarAtras } from '../componentes/telefono';
 import { CampoNumero, Opciones } from '../componentes/ui';
 import { cargarPlan, cargarTodas, descartarSesion } from '../datos/consultas';
@@ -31,7 +32,7 @@ export function Cierre({ id }: { id: string }) {
   const [abierto, setAbierto] = useState('');
   const [compartir, setCompartir] = useState(false);
   usarAtras(compartir, () => setCompartir(false));
-  if (s === undefined || !d) return null;
+  if (s === undefined || !d) return <Esperando />;
   if (!s) return <main className="pantalla"><div className="cuerpo"><p>No encontré esa sesión.</p><button className="principal" onClick={() => ir('', true)}>Ir al inicio</button></div></main>;
   const { sesion } = s;
   const enCurso = sesion.estado === 'abierta';
@@ -56,7 +57,7 @@ export function Cierre({ id }: { id: string }) {
   };
   return (
     <main className="pantalla">
-      {error && <div className="error" role="alert">No se pudo guardar el último cambio. Revisa el espacio de tu teléfono.</div>}
+      {error && <div className="error" role="alert">El último cambio todavía no se guarda. Cierra otras ventanas de la app y revisa el espacio de tu teléfono.</div>}
       <header className="cabecera">
         <div className="sobre entre"><span>Día {sesion.dia}, semana {sesion.semana}{enCurso ? '' : `, ${fechaCorta(fechaISO(sesion.inicio))}`}</span>
           <button className="subrayado" onClick={() => ir(enCurso ? 'sesion' : '', true)}>Volver</button></div>

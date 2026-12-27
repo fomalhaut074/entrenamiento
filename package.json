@@ -9,7 +9,8 @@
     "tipos": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 4173 --strictPort",
-    "e2e": "node pruebas/recorrido.mjs"
+    "e2e": "node pruebas/recorrido.mjs",
+    "ventanas": "node pruebas/ventanas.mjs"
   },
   "dependencies": {
     "@fontsource/barlow": "^6.0.1",

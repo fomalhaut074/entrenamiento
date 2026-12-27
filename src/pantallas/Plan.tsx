@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ir } from '../App';
+import { Esperando } from '../componentes/Resguardo';
 import { cargarPlan } from '../datos/consultas';
 import { ajuste, db } from '../datos/db';
 import { fechaCorta, fechaISO, lista, mayuscula, num } from '../motor/formato';
@@ -14,7 +15,7 @@ function receta(e: EjercicioPlaneado, medida: Medida) {
 
 export function Plan() {
   const d = useLiveQuery(async () => ({ plan: await cargarPlan(), sesiones: await db.sesiones.toArray(), ejercicios: await db.ejercicios.toArray(), inicio: (await ajuste<string>('inicioPlan'))! }));
-  if (!d) return null;
+  if (!d) return <Esperando />;
   const p = posicionActual(d.plan, d.sesiones);
   const fechas = fechasEstimadas(d.plan, d.sesiones, fechaISO(Date.now()), d.inicio);
   const ej = new Map(d.ejercicios.map((e) => [e.id, e]));

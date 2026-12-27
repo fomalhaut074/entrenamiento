@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ir } from '../App';
+import { Esperando } from '../componentes/Resguardo';
 import { avisar, prepararSonido, usarAhora, usarAtras, usarPantallaEncendida } from '../componentes/telefono';
 import { Opciones, Paso } from '../componentes/ui';
 import reglas from '../config/reglas.json';
@@ -44,7 +45,7 @@ export function Sesion() {
   const { estado: s, hacer, error } = usarSesion(ctx?.id ?? null);
   const [hoja, setHoja] = useState<NombreHoja>('');
   usarAtras(hoja !== '', () => setHoja(''));
-  if (!ctx || s === undefined || (ctx.id && s === null)) return null;
+  if (!ctx || s === undefined || (ctx.id && s === null)) return <Esperando />;
   const bloque = ctx.plan.find((b) => b.id === s?.sesion.bloqueId);
   if (!s || !bloque || s.sesion.estado !== 'abierta') {
     return <main className="pantalla"><div className="cuerpo"><p>No hay una sesión abierta.</p><button className="principal" onClick={() => ir('', true)}>Ir al inicio</button></div></main>;
@@ -55,7 +56,7 @@ export function Sesion() {
   const { modo } = s.sesion.nav;
   return (
     <main className="pantalla sesion">
-      {error && <div className="error" role="alert">No se pudo guardar el último cambio. Revisa el espacio de tu teléfono antes de seguir.</div>}
+      {error && <div className="error" role="alert">El último cambio todavía no se guarda. Cierra otras ventanas de la app y revisa el espacio de tu teléfono antes de seguir.</div>}
       <Cabecera c={c} />
       {modo === 'registrar' && <Registrar c={c} />}
       {modo === 'descanso' && <Descanso c={c} />}
