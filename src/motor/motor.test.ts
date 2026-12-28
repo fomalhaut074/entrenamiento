@@ -19,7 +19,7 @@ const plan: BloqueCompleto[] = bloques.map((b) => ({
 }));
 const gym = gimnasios[0];
 const con = (...kg: number[]) => ({ ...gym, discos: discos.filter((d) => kg.includes(d.kg)) });
-const memoria: Memoria = { historial: new Map(), marcas: { 'press-banca': { peso: 80, reps: 5 }, sentadilla: { peso: 100, reps: 5 }, 'hip-thrust': { peso: 100, reps: 8 } }, pesoCorporal: 75 };
+const memoria: Memoria = { historial: new Map(), marcas: { 'press-banca': { peso: 80, reps: 5 }, sentadilla: { peso: 100, reps: 5 }, 'hip-thrust': { peso: 100, reps: 8 } }, pesoCorporal: 75, usadas: new Map() };
 
 describe('volumen fraccionario', () => {
   it('4 de curl y 3 de remo dan 5.5 de bíceps', () => {
@@ -179,7 +179,7 @@ const guardar = (): Accion => ({ tipo: 'guardar', id: `x${++n}`, ahora: (reloj +
 const rir = (r = 2): Accion => ({ tipo: 'borrador', cambio: { rir: r } });
 const sigue = (): Accion => ({ tipo: 'siguiente', ahora: (reloj += 120000) });
 const correr = (s: EstadoSesion, ...a: Accion[]) => a.reduce(reducir, s);
-const id = (s: EstadoSesion, e: string) => s.ejercicios.find((x) => x.hecho.id === e)!.id;
+const id = (s: EstadoSesion, e: string) => s.ejercicios.find((x) => x.hecho.id === e || x.planeadoId === e)!.id;
 const ahoraEn = (s: EstadoSesion) => s.ejercicios.find((e) => e.id === s.sesion.nav.ejId)!.hecho.id;
 function series(s: EstadoSesion, cuantas: number) {
   for (let i = 0; i < cuantas; i++) s = correr(s, rir(), guardar(), sigue());
@@ -209,7 +209,7 @@ describe('sesión', () => {
   it('va a otro ejercicio y al regresar conserva peso y descanso', () => {
     let s = series(nueva(), 1);
     s = correr(s, { tipo: 'borrador', cambio: { peso: 65, reps: 7 } }, { tipo: 'ir', ejId: id(s, 'hip-thrust'), ahora: reloj });
-    expect(ahoraEn(s)).toBe('hip-thrust');
+    expect(ahoraEn(s)).toBe('hip-thrust-maquina');
     s = correr(s, rir(), guardar(), sigue());
     expect(ahoraEn(s)).toBe('press-banca');
     expect(sugerencia(s, s.sesion.nav.ejId!)).toMatchObject({ peso: 65, reps: 7 });

@@ -28,25 +28,45 @@ function BotonPaso({ hacer, etiqueta, children, inactivo }: { hacer: () => void;
   );
 }
 
-export function Paso({ valor, unidad, menos, mas, nombre, extra, sinMenos, sinMas, clase = '' }: {
+/** El número entre − y +. Si se puede escribir, al tocarlo se abre el teclado. */
+function Valor({ valor, nombre, escribir, min = 0 }: { valor: string | number; nombre: string; escribir?: (n: number) => void; min?: number }) {
+  const [texto, setTexto] = useState<string | null>(null);
+  if (!escribir) return <b data-paso={nombre} aria-live="polite">{valor}</b>;
+  if (texto === null) return <button type="button" className="escribible" aria-label={`Escribir ${nombre}: ${valor}`} onClick={() => setTexto(String(valor))}><b data-paso={nombre}>{valor}</b></button>;
+  const leer = (t: string) => {
+    const n = Math.round(Number(t.trim().replace(',', '.')) * 100) / 100;
+    return t.trim() === '' || !Number.isFinite(n) || n < min || n > 999 ? null : n;
+  };
+  return (
+    <input autoFocus inputMode="decimal" enterKeyHint="done" autoComplete="off" className="escribiendo" aria-label={`Escribir ${nombre}`} aria-invalid={leer(texto) === null} value={texto}
+      onFocus={(e) => e.target.select()}
+      // Se aplica mientras escribes: si tocas "Guardar serie" sin cerrar el teclado, no se pierde.
+      onChange={(e) => { setTexto(e.target.value); const n = leer(e.target.value); if (n !== null) escribir(n); }}
+      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+      onBlur={() => setTexto(null)} />
+  );
+}
+
+export function Paso({ valor, unidad, menos, mas, nombre, extra, sinMenos, sinMas, clase = '', escribir, min }: {
+  escribir?: (n: number) => void; min?: number;
   valor: string | number; unidad?: string; menos: () => void; mas: () => void; nombre: string; extra?: string; sinMenos?: boolean; sinMas?: boolean; clase?: string;
 }) {
   return (
     <div className={`paso ${clase}`}>
       <BotonPaso hacer={menos} etiqueta={`Menos: ${nombre}`} inactivo={sinMenos}>−</BotonPaso>
-      <div className="paso-valor" aria-live="polite"><span><b data-paso={nombre}>{valor}</b>{unidad && <i> {unidad}</i>}</span>{extra && <small>{extra}</small>}</div>
+      <div className="paso-valor" aria-live="polite"><span><Valor valor={valor} nombre={nombre} escribir={escribir} min={min} />{unidad && <i> {unidad}</i>}</span>{extra && <small>{extra}</small>}</div>
       <BotonPaso hacer={mas} etiqueta={`Más: ${nombre}`} inactivo={sinMas}>+</BotonPaso>
     </div>
   );
 }
 
 /** Renglón compacto con nombre, − y +. */
-export function PasoFila(p: { valor: string | number; menos: () => void; mas: () => void; nombre: string }) {
+export function PasoFila(p: { valor: string | number; menos: () => void; mas: () => void; nombre: string; escribir?: (n: number) => void; min?: number }) {
   return (
     <div className="paso-fila">
       <span>{p.nombre}</span>
       <BotonPaso hacer={p.menos} etiqueta={`Menos: ${p.nombre}`}>−</BotonPaso>
-      <b aria-live="polite" data-paso={p.nombre}>{p.valor}</b>
+      <Valor valor={p.valor} nombre={p.nombre} escribir={p.escribir} min={p.min} />
       <BotonPaso hacer={p.mas} etiqueta={`Más: ${p.nombre}`}>+</BotonPaso>
     </div>
   );

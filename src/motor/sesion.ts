@@ -2,8 +2,9 @@
 // `reducir` recibe el estado y una acción, y devuelve un estado nuevo sin tocar el anterior.
 // Así cada regla se prueba sin abrir la app y la pantalla solo dibuja el resultado.
 import reglas from '../config/reglas.json';
-import { pesosPosibles, redondearAbajo } from './discos';
+import { armable, pesosPosibles, redondearAbajo } from './discos';
 import type { Borrador, Ejercicio, EjercicioDeSesion, EquipoDisponible, EstadoSesion, MasDatos, Navegacion, ObjetivoSerie, Serie } from './tipos';
+import { comoPlan } from './variantes';
 
 export type Accion =
   | { tipo: 'borrador'; cambio: Partial<Borrador> }
@@ -19,7 +20,9 @@ export type Accion =
   | { tipo: 'cortar'; ejId: string; motivo?: string; ahora: number; avanzar: boolean }
   | { tipo: 'unaMas'; ejId: string; motivo: string; ahora: number }
   | { tipo: 'terminar'; motivo: string; ahora: number }
-  | { tipo: 'sustituir'; ejId: string; nuevoId: string; ejercicio: Ejercicio; objetivos: ObjetivoSerie[]; antes: string; aviso: string; motivo: string; ahora: number }
+  | { tipo: 'sustituir'; ejId: string; nuevoId: string; ejercicio: Ejercicio; objetivos: ObjetivoSerie[]; antes: string; aviso: string; motivo: string; ahora: number; familia?: string }
+  /** Corrige con qué se hizo un ejercicio ya registrado; las series se quedan. */
+  | { tipo: 'corregirVariante'; ejId: string; ejercicio: Ejercicio; familia?: string }
   | { tipo: 'agregar'; id: string; ids: string[]; ejercicio: Ejercicio; series: number; reps: number; peso: number; rir: number; hecho: boolean; alternarCon: string | null; antes: string; pesoCorporal: number | null; ahora: number }
   | { tipo: 'separar'; ejId: string }
   | { tipo: 'emparejar'; a: string; b: string }
@@ -83,6 +86,9 @@ export function sugerencia(s: EstadoSesion, id: string): Borrador {
   }
   return { peso, reps: o.reps, rir: null };
 }
+/** Marca el peso que escribiste y que no sale con − y +. */
+const siEscrito = (peso: number, e: Ejercicio, equipo: EquipoDisponible) =>
+  armable(peso, pesosPosibles(e.carga, equipo)) ? {} : { escrito: true };
 export const objetivoDe = (e: EjercicioDeSesion, k: number) => e.objetivos[Math.min(k, e.objetivos.length - 1)];
 
 /** Primer ejercicio pendiente, ligero y sin pareja: ahí cabe uno agregado. */
@@ -93,7 +99,7 @@ export function estadoEj(s: EstadoSesion, e: EjercicioDeSesion): 'completo' | 'p
   const n = hechas(s, e.id);
   if (n === 0) return 'omitido';
   if (e.planeadoId === null) return 'agregado';
-  if (e.planeadoId !== e.hecho.id) return 'sustituido';
+  if (!comoPlan(e)) return 'sustituido';
   return e.dividido || n < e.seriesPlan ? 'parcial' : 'completo';
 }
 
@@ -163,7 +169,7 @@ export function reducir(s: EstadoSesion, a: Accion): EstadoSesion {
       const objetivo = objetivoDe(e, hechas(s, e.id));
       const serie: Serie = {
         id: a.id, sesionId: s.sesion.id, ejercicioSesionId: e.id, ejercicioId: e.hecho.id, creada: a.ahora,
-        carga: peso, cantidad: reps, rir, tipo: mas.fallo ? 'fallo' : 'normal', objetivo,
+        carga: peso, ...siEscrito(peso, e.hecho, s.sesion.equipo), cantidad: reps, rir, tipo: mas.fallo ? 'fallo' : 'normal', objetivo,
         pesoCorporal: e.hecho.carga === 'lastre' && e.hecho.medida === 'reps' ? a.pesoCorporal : null,
         alternadoCon: pareja?.hecho.nombre ?? '',
         descansoS: previa && nav.empezoEn ? Math.max(0, Math.round((nav.empezoEn - previa.creada) / 1000)) : null,
@@ -260,20 +266,42 @@ export function reducir(s: EstadoSesion, a: Accion): EstadoSesion {
       const e = ejercicio(s, a.ejId);
       if (!e) return s;
       const n = hechas(s, e.id);
-      const datos = { hecho: a.ejercicio, objetivos: a.objetivos, antes: a.antes, aviso: a.aviso };
+      const datos = { hecho: a.ejercicio, objetivos: a.objetivos, antes: a.antes, aviso: a.aviso, ...(a.familia && { planeadoFamilia: a.familia }) };
+      // Pasar de barra a mancuernas no es sustituir: las dos partes son el mismo ejercicio.
+      // (Una sesión abierta antes de que hubiera variantes no trae la familia en su copia.)
+      const familia = e.hecho.familia ?? (e.planeadoId === e.hecho.id ? a.familia : undefined);
+      const variante = !!familia && familia === a.ejercicio.familia;
       if (n === 0) {
-        const motivo = a.ejercicio.id === e.planeadoId ? '' : a.motivo;
+        const motivo = variante ? e.motivo : comoPlan({ ...e, ...datos }) ? '' : a.motivo;
+        // Si regresas a la variante con la que empezaste, las series que faltan vuelven a su fila.
+        const previa = e.partido ? s.ejercicios.find((x) => x.id !== e.id && x.partido === e.partido && x.hecho.id === a.ejercicio.id) : undefined;
+        if (previa) {
+          const juntas = s.ejercicios.filter((x) => x.partido === e.partido).length > 2;
+          let r = conEj(s, previa.id, { seriesHoy: previa.seriesHoy + e.seriesHoy, seriesPlan: previa.seriesPlan + e.seriesPlan, parejaId: e.parejaId, partido: juntas ? e.partido : undefined });
+          if (e.parejaId) r = conEj(r, e.parejaId, { parejaId: previa.id });
+          r = { ...r, ejercicios: numerar(r.ejercicios.filter((x) => x.id !== e.id)) };
+          return conNav(r, { ejId: nav.ejId === e.id ? previa.id : nav.ejId, borradores: sinClave(nav.borradores, e.id), regresoId: nav.regresoId === e.id ? previa.id : nav.regresoId });
+        }
         return conNav(conEj(s, e.id, { ...datos, motivo }), { borradores: sinClave(nav.borradores, e.id) });
       }
       // Ya habías hecho una parte: esas series se quedan con su ejercicio y el resto pasa al nuevo.
       const resto = Math.max(1, e.seriesHoy - n);
       const nuevo: EjercicioDeSesion = {
-        ...e, ...datos, id: a.nuevoId, seriesPlan: Math.max(0, e.seriesPlan - n), seriesHoy: resto, motivo: a.motivo, dividido: false
+        ...e, ...datos, id: a.nuevoId, seriesPlan: Math.max(0, e.seriesPlan - n), seriesHoy: resto, motivo: variante ? e.motivo : a.motivo, dividido: false, resto: false,
+        ...(variante && { partido: e.partido ?? e.id })
       };
-      let r = conEj(s, e.id, { seriesHoy: n, seriesPlan: Math.min(n, e.seriesPlan), motivo: a.motivo, dividido: true, parejaId: null });
+      let r = conEj(s, e.id, {
+        seriesHoy: n, seriesPlan: Math.min(n, e.seriesPlan), parejaId: null, resto: false,
+        ...(variante ? { partido: e.partido ?? e.id } : { motivo: a.motivo, dividido: true })
+      });
       if (e.parejaId) r = conEj(r, e.parejaId, { parejaId: nuevo.id });
       r = insertar(r, nuevo, e.id);
       return conNav(r, { ejId: nuevo.id, borradores: sinClave(nav.borradores, e.id), regresoId: nav.regresoId === e.id ? nuevo.id : nav.regresoId });
+    }
+    case 'corregirVariante': {
+      if (!ejercicio(s, a.ejId)) return s;
+      const r = conEj(s, a.ejId, { hecho: a.ejercicio, ...(a.familia && { planeadoFamilia: a.familia }) });
+      return tocada({ ...r, series: r.series.map((x) => (x.ejercicioSesionId === a.ejId ? { ...x, ejercicioId: a.ejercicio.id } : x)) });
     }
     case 'agregar': {
       const objetivo: ObjetivoSerie = { peso: a.peso, reps: a.reps, repsMin: a.reps, repsMax: a.reps, rirMin: a.rir, rirMax: a.rir, pesada: false };
@@ -290,7 +318,7 @@ export function reducir(s: EstadoSesion, a: Accion): EstadoSesion {
       if (a.hecho) {
         const series = Array.from({ length: a.series }, (_, k): Serie => ({
           id: a.ids[k], sesionId: s.sesion.id, ejercicioSesionId: a.id, ejercicioId: a.ejercicio.id, creada: a.ahora + k,
-          carga: a.peso, cantidad: a.reps, rir: a.rir, tipo: 'normal', objetivo: null,
+          carga: a.peso, ...siEscrito(a.peso, a.ejercicio, s.sesion.equipo), cantidad: a.reps, rir: a.rir, tipo: 'normal', objetivo: null,
           pesoCorporal: a.ejercicio.carga === 'lastre' && a.ejercicio.medida === 'reps' ? a.pesoCorporal : null,
           alternadoCon: '', descansoS: null, articulacion: '', dolor: null, nota: '', deUnaVez: true
         }));
@@ -313,14 +341,23 @@ export function reducir(s: EstadoSesion, a: Accion): EstadoSesion {
     case 'equipo': {
       // Cambió lo que hay en el gimnasio: los pesos pendientes pasan al más cercano que se pueda armar.
       const equipo = { ...s.sesion.equipo, ...a.cambio };
-      const bajarA = (e: EjercicioDeSesion, p: number) => redondearAbajo(p, pesosPosibles(e.hecho.carga, equipo));
+      // Un peso que ya no salía con el equipo anterior lo escribiste tú: ese se queda.
+      const bajarA = (e: EjercicioDeSesion, p: number) =>
+        armable(p, pesosPosibles(e.hecho.carga, s.sesion.equipo)) ? redondearAbajo(p, pesosPosibles(e.hecho.carga, equipo)) : p;
       const ajustar = (id: string, p: number) => { const e = ejercicio(s, id); return e ? bajarA(e, p) : p; };
       const borradores = Object.fromEntries(Object.entries(nav.borradores).map(([id, b]) => [id, { ...b, peso: ajustar(id, b.peso) }]));
       const ejercicios = s.ejercicios.map((e) => ({ ...e, objetivos: e.objetivos.map((o) => ({ ...o, peso: bajarA(e, o.peso) })) }));
       return { ...s, ejercicios, sesion: { ...s.sesion, equipo, nav: { ...nav, borradores } } };
     }
     case 'editarSerie':
-      return tocada({ ...s, series: s.series.map((x) => (x.id === a.id ? { ...x, ...a.cambio } : x)) });
+      return tocada({
+        ...s, series: s.series.map((x) => {
+          if (x.id !== a.id) return x;
+          const e = ejercicio(s, x.ejercicioSesionId);
+          const { escrito: _, ...sin } = x;
+          return a.cambio.carga === undefined || !e ? { ...x, ...a.cambio } : { ...sin, ...a.cambio, ...siEscrito(a.cambio.carga, e.hecho, s.sesion.equipo) };
+        })
+      });
     case 'borrarSerie': {
       const x = s.series.find((q) => q.id === a.id);
       if (!x) return s;

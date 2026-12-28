@@ -1,11 +1,11 @@
 // Con qué peso, repeticiones y RIR empieza cada serie.
 import reglas from '../config/reglas.json';
-import { redondearAbajo, subir } from './discos';
+import { redondearAbajo } from './discos';
 import { num } from './formato';
 import type { Bloque, Ejercicio, EjercicioPlaneado, Marca, ObjetivoSerie, Serie } from './tipos';
 import { faseDe } from './plan';
 
-export const PRIMERA_VEZ = 'Primera vez: ajusta el peso con − y +.';
+export const PRIMERA_VEZ = 'Primera vez: escribe el peso o ajústalo con − y +.';
 
 /** 1RM estimado. Solo es confiable con 8 repeticiones o menos y RIR de 3 o menos. */
 export function unRM(peso: number, reps: number, rir: number): number | null {
@@ -54,6 +54,10 @@ export function calcularObjetivos(item: EjercicioPlaneado, c: Contexto): { objet
   const factor = descarga ? reglas.descarga.peso : 1;
   let aviso = '';
 
+  /** Un peso que escribiste se repite exacto; los demás bajan al que se pueda armar hoy. */
+  const respetar = (peso: number, previas: Serie[]) =>
+    previas.some((s) => s.escrito && s.carga === peso) ? peso : redondearAbajo(peso, pesos);
+
   // Punto de partida cuando no hay registros con estas mismas repeticiones.
   const estimar = (reps: number, rir: number): number | null => {
     const previas = historial[0]?.filter((s) => s.cantidad > 0) ?? [];
@@ -71,7 +75,9 @@ export function calcularObjetivos(item: EjercicioPlaneado, c: Contexto): { objet
   const progresar = (previas: Serie[], max: number, rir: number): { peso: number; subio: boolean; sumarReps: boolean } => {
     const peso = Math.max(...previas.map((s) => s.carga));
     const lleno = previas.every((s) => s.cantidad >= max && s.rir >= rir);
-    const siguiente = subir(redondearAbajo(peso, pesos), pesos);
+    // De 15.9 a 16 no es subir: el siguiente peso tiene que notarse.
+    const desde = respetar(peso, previas), minimo = desde * (1 + reglas.progresion.saltoMinimo);
+    const siguiente = pesos.find((p) => p > desde && (p >= minimo || !previas.some((s) => s.escrito))) ?? peso;
     if (!lleno || siguiente <= peso) return { peso, subio: false, sumarReps: false };
     // Un salto grande cuesta demasiado: antes conviene pasar del tope de repeticiones.
     const grande = (siguiente - peso) / (peso + cuerpo || 1) > reglas.progresion.saltoMaximo;
@@ -106,6 +112,7 @@ export function calcularObjetivos(item: EjercicioPlaneado, c: Contexto): { objet
   const iguales = historial.map((h) => h.filter((s) => mismoRango(s, item.repsMin, item.repsMax))).find((h) => h.length) ?? [];
   const medio = ejercicio.medida === 'reps' ? Math.floor((item.repsMin + item.repsMax) / 2) : item.repsMin;
   let peso: number | null;
+  let exacto = false;
   let repsDe = (_: number) => medio;
 
   if (objetivos.length) {
@@ -114,7 +121,8 @@ export function calcularObjetivos(item: EjercicioPlaneado, c: Contexto): { objet
     repsDe = () => item.repsMax;
   } else if (iguales.length) {
     const p = progresar(iguales, item.repsMax, rirMin);
-    peso = p.peso;
+    peso = p.subio ? p.peso : respetar(p.peso, iguales);
+    exacto = !descarga;
     if (p.subio && !descarga) {
       aviso = `Sube a ${num(p.peso)} kg: la vez pasada llegaste al tope en todas las series.`;
       repsDe = () => item.repsMin;
@@ -126,9 +134,10 @@ export function calcularObjetivos(item: EjercicioPlaneado, c: Contexto): { objet
     }
   } else {
     peso = estimar(medio, rirMax);
+    exacto = !descarga && ejercicio.medida !== 'reps' && !!historial[0]?.some((s) => s.escrito && s.carga === peso);
   }
   if (peso === null) { peso = pesos[0]; aviso = PRIMERA_VEZ; }
-  peso = redondearAbajo(objetivos.length ? peso : peso * factor, pesos);
+  if (!exacto) peso = redondearAbajo(objetivos.length ? peso : peso * factor, pesos);
   if (descarga) aviso = 'Semana de descarga: la mitad de las series y 10 % menos peso.';
   for (let k = 0; k < faltan; k++) {
     objetivos.push({ peso, reps: repsDe(k), repsMin: item.repsMin, repsMax: item.repsMax, rirMin, rirMax, pesada: false });

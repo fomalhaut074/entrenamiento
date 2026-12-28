@@ -56,7 +56,7 @@ it('"el resto del bloque" pasa al plan al cerrar la sesión y se puede deshacer'
   const plan = await cargarPlan();
   const id = await crearSesion({ bloque: plan[0], semana: 1, dia: 'A', equipo: gimnasios[0], gimnasio: '', sinSubida: false });
   let s = (await cargarSesion(id))!;
-  const hip = s.ejercicios.find((e) => e.hecho.id === 'hip-thrust')!.id, banca = s.ejercicios.find((e) => e.hecho.id === 'press-banca')!.id;
+  const hip = s.ejercicios.find((e) => e.planeadoId === 'hip-thrust')!.id, banca = s.ejercicios.find((e) => e.hecho.id === 'press-banca')!.id;
   const hacer = async (a: Accion) => { const r = reducir(s, a); await guardarCambios(s, r); s = r; };
   await hacer({ tipo: 'ir', ejId: hip, ahora: 1 });
   await hacer({ tipo: 'fijarSeries', ejId: hip, n: 3 }); await hacer({ tipo: 'resto', ejId: hip, resto: true });

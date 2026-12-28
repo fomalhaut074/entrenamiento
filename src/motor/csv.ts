@@ -1,6 +1,7 @@
 // Los cinco CSV. Otra persona (o una IA) debe entender tu progreso solo con ellos.
 import { fechaISO, horaISO, num, rangoCSV, repartoCSV } from './formato';
 import { estadoEj, seriesDeEj } from './sesion';
+import { comoPlan } from './variantes';
 import type { EstadoDiario, EstadoSesion, MedidaCorporal } from './tipos';
 
 type Celda = string | number | null | undefined;
@@ -48,7 +49,7 @@ export function generarCSV({ sesiones, estados, medidas }: DatosCSV): Record<key
       mias.forEach((x, k) => {
         const { medida, carga } = e.hecho;
         const conLastre = carga === 'lastre';
-        const origen = e.planeadoId === null ? 'agregado' : e.planeadoId !== e.hecho.id ? 'sustituto' : k >= e.seriesPlan ? 'extra' : 'plan';
+        const origen = e.planeadoId === null ? 'agregado' : !comoPlan(e) ? 'sustituto' : k >= e.seriesPlan ? 'extra' : 'plan';
         const o = x.objetivo;
         series.push([fechaISO(x.creada), horaISO(x.creada), sesion.id, sesion.bloque, sesion.semana, sesion.dia, sesion.gimnasio,
           e.hecho.id, e.hecho.nombre, i + 1, k + 1, x.tipo, origen, x.alternadoCon,

@@ -22,7 +22,7 @@ function azar(semilla: number) {
 
 // Fuerza inventada (1RM) de cada ejercicio; los que faltan usan un valor según el tipo de carga.
 const FUERZA: Record<string, number> = {
-  'press-banca': 80, sentadilla: 110, 'press-militar': 52, 'peso-muerto-rumano': 105, 'hip-thrust': 140, dominadas: 92, fondos: 98,
+  'press-banca': 80, sentadilla: 110, 'press-militar': 52, 'peso-muerto-rumano': 105, 'hip-thrust': 140, 'hip-thrust-maquina': 140, dominadas: 92, fondos: 98,
   'remo-apoyo': 34, 'press-inclinado-mancuernas': 32, shrugs: 44, 'elevaciones-laterales': 14, pajaros: 14, 'calf-raise': 95
 };
 const POR_CARGA = { barra: 70, barraz: 38, mancuerna: 20, polea: 46, maquina: 65, lastre: 90 };
@@ -75,7 +75,7 @@ export function inventar(plan: BloqueCompleto[], catalogo: Ejercicio[], hoy: str
     const ejs = prepararEjercicios({ bloque, semana, dia, equipo: gym, catalogo, memoria, sinSubida: false, sesionId });
     let s = empezar({ sesion: { ...base, seriesPlaneadas: ejs.reduce((t, e) => t + e.seriesPlan, 0) }, ejercicios: ejs, series: [] }, ahora);
     const hacer = (a: Accion) => { s = reducir(s, a); };
-    const fila = (ej: string) => s.ejercicios.find((e) => e.hecho.id === ej)?.id;
+    const fila = (ej: string) => s.ejercicios.find((e) => e.planeadoId === ej)?.id;
 
     // Cambios como los que haces en el gimnasio.
     const hip = fila('hip-thrust'), curl = fila('curl-barra-z'), sent = fila('sentadilla'), remo = fila('remo-apoyo');

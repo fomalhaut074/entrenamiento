@@ -33,13 +33,13 @@ const cerrar = async ({ toca }) => { await toca('Cerrar la sesión'); await toca
 
 async function restoDelBloque() {
   const a = await entrar(), { p, toca, titulo, revisar, hoja } = a;
-  const abrirHip = async (letra) => { await toca(`Empezar día ${letra}`); await toca('Empezar'); await titulo('Press banca'); await toca(/Ver los ejercicios/); await toca(/Hip thrust/); await titulo('Hip thrust'); await toca('Cambiar series'); };
+  const abrirHip = async (letra) => { await toca(`Empezar día ${letra}`); await toca('Empezar'); await titulo('Press banca'); await toca(/Ver los ejercicios/); await toca(/Hip thrust/); await titulo('Hip thrust en máquina'); await toca('Cambiar series'); };
   await abrirHip('A');
   await toca('Más: series'); await p.getByText('Desde la semana 2 el plan ya pide 2 series').waitFor();
   await toca('Más: series'); await toca('El resto del bloque');
   await p.getByText('De la semana 2 a la 7, el día A pedirá 3 series en vez de 2. La descarga queda en 1').waitFor(); await p.getByText('7.5 series de glúteos en vez de 6.5').waitFor(); await hoja('resto');
   await p.getByRole('dialog').getByRole('button', { name: 'Listo' }).tap();
-  for (let k = 0; k < 3; k++) { await toca('RIR 2'); await toca('Guardar serie', false); await toca(/Empezar la siguiente|Regresar/); if (k < 2) { await toca(/Ver los ejercicios/); await toca(/Hip thrust/); await titulo('Hip thrust'); } }
+  for (let k = 0; k < 3; k++) { await toca('RIR 2'); await toca('Guardar serie', false); await toca(/Empezar la siguiente|Regresar/); if (k < 2) { await toca(/Ver los ejercicios/); await toca(/Hip thrust/); await titulo('Hip thrust en máquina'); } }
   await toca('Terminar'); await p.getByRole('dialog').getByRole('button', { name: 'Terminar', exact: true }).tap();
   await toca('Cerrar la sesión'); assert.equal(await p.getByRole('button', { name: 'El resto del bloque' }).getAttribute('aria-pressed'), 'true'); await revisar('cierre');
   await toca('Guardar sesión'); await p.getByRole('heading', { name: /Hoy toca el día B/ }).waitFor();
@@ -47,7 +47,7 @@ async function restoDelBloque() {
   assert.match(await p.locator('details.bloque').first().locator('.renglon', { hasText: 'Hip thrust' }).innerText(), /3 × 8–10/);
   for (const l of ['B', 'C']) { await toca('Volver').catch(() => {}); await dia(a, l); await cerrar(a); await p.getByRole('heading', { name: /Hoy toca/ }).waitFor(); await toca('Plan'); assert.equal(await p.getByRole('button', { name: 'Deshacer el cambio' }).count(), 0); }
   await toca('Volver'); await p.getByText('Brazos, semana 2 de 8').waitFor(); await toca('Empezar día A'); await toca('Empezar'); await toca(/Ver los ejercicios/);
-  await p.getByRole('button', { name: /Hip thrust 0 de 3/ }).waitFor();
+  await p.getByRole('button', { name: /Hip thrust en máquina 0 de 3/ }).waitFor();
   console.log('✓ "el resto del bloque" llega a la semana siguiente');
 }
 async function editar(ancho) {

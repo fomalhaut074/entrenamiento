@@ -23,6 +23,12 @@ export interface Ejercicio {
   pesado: boolean;
   /** Series, mínimo y máximo de repeticiones cuando no viene del plan. */
   base: [number, number, number];
+  /** Ejercicios que son el mismo hecho con otra cosa (barra, mancuernas, máquina) comparten familia. */
+  familia?: string;
+  /** Lo que dice su botón: "Barra", "Mancuernas". */
+  variante?: string;
+  /** Con cuál de su familia empieza, si no es él mismo. */
+  primera?: string;
   /** Lo agregaste tú: se puede borrar. */
   propio?: boolean;
 }
@@ -111,6 +117,8 @@ export interface EjercicioDeSesion {
   /** null cuando lo agregaste tú. */
   planeadoId: string | null;
   planeadoNombre: string | null;
+  /** Familia del ejercicio del plan: hacerlo con otra variante no es sustituirlo. */
+  planeadoFamilia?: string;
   /** Copia del ejercicio que se hace, para que el historial no cambie si editas el catálogo. */
   hecho: Ejercicio;
   seriesPlan: number;
@@ -120,6 +128,8 @@ export interface EjercicioDeSesion {
   parejaId: string | null;
   /** true si hiciste una parte y sustituiste el resto. */
   dividido: boolean;
+  /** Lo hiciste con dos variantes el mismo día: las filas que comparten este id son un solo ejercicio. */
+  partido?: string;
   /** Al cerrar la sesión, estas series pasan al resto del bloque. */
   resto?: boolean;
   antes: string;
@@ -134,6 +144,8 @@ export interface Serie {
   creada: number;
   /** Lo que muestra el botón de peso: kilos totales, por mancuerna o de lastre. */
   carga: number;
+  /** Peso escrito a mano que no sale de los botones: se vuelve a sugerir tal cual, sin redondear. */
+  escrito?: boolean;
   pesoCorporal: number | null;
   /** Repeticiones, metros o segundos, según la medida del ejercicio. */
   cantidad: number;

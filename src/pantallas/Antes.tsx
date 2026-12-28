@@ -43,7 +43,9 @@ export function Antes({ dia }: { dia: string }) {
     barraKg: gym.barraKg, barraZKg: gym.barraZKg, saltos: gym.saltos
   });
   const armar = (c: Record<string, boolean>) => prepararEjercicios({ bloque: p.bloque, semana: p.semana, dia, equipo: conEquipo(c), catalogo: d.catalogo, memoria: d.memoria, sinSubida, sesionId: '' });
-  const usados = new Set((ejerciciosDelDia(p.bloque, dia, p.semana)).flatMap((e) => d.catalogo.find((c) => c.id === e.ejercicioId)?.equipo ?? []));
+  const normal = armar({});
+  // El equipo de lo que pide el plan y el de la variante con la que lo haces.
+  const usados = new Set([...ejerciciosDelDia(p.bloque, dia, p.semana).flatMap((e) => d.catalogo.find((c) => c.id === e.ejercicioId)?.equipo ?? []), ...normal.flatMap((e) => e.hecho.equipo)]);
   const chips = [
     ...d.equipos.filter((e) => verTodo || usados.has(e.id)).map((e) => ({ clave: e.id, nombre: e.nombre, on: hay(e.id, gym.equipos.includes(e.id)) })),
     ...[1, 1.25].map((kg) => ({ clave: 'disco' + kg, nombre: `Discos de ${kg} kg`, on: hay('disco' + kg, gym.discos.some((x) => x.kg === kg)) }))
@@ -56,8 +58,8 @@ export function Antes({ dia }: { dia: string }) {
       setNota(tiene(1) && tiene(1.25) ? 'Con los dos discos chicos hay saltos desde 0.5 kg.' : tiene(1.25) ? 'Los pesos con barra subirán de 2.5 en 2.5 kg.' : 'Los saltos con barra serán más grandes.');
       return;
     }
-    const cambiados = armar(c).filter((e) => e.motivo);
-    setNota(cambiados.map((e) => (e.seriesHoy ? `${e.planeadoNombre} pasa a ${minuscula(e.hecho.nombre)}.` : `${e.planeadoNombre} queda omitido: no hay otro parecido.`)).join(' ') || 'La rutina queda igual.');
+    const cambiados = armar(c).map((e, i) => ({ ...e, antes: normal[i].hecho })).filter((e) => e.motivo || e.hecho.id !== e.antes.id);
+    setNota(cambiados.map((e) => (e.seriesHoy ? `${e.antes.nombre} pasa a ${minuscula(e.hecho.nombre)}.` : `${e.antes.nombre} queda omitido: no hay otro parecido.`)).join(' ') || 'La rutina queda igual.');
   };
 
   const estado: EstadoDiario = d.estado ?? { fecha: d.hoy, energia: null, cuerpo: null, bienestar: null, calma: null, ganas: null, sueno: null };

@@ -5,6 +5,7 @@ import type {
   Serie, Sesion, SesionPlaneada
 } from '../motor/tipos';
 import * as semilla from './semilla';
+import { agregarVariantes } from './semilla';
 
 class BaseDeDatos extends Dexie {
   ejercicios!: Table<Ejercicio, string>;
@@ -41,6 +42,16 @@ class BaseDeDatos extends Dexie {
       medidas: 'fecha',
       recomendaciones: 'id, fecha',
       ajustes: 'clave'
+    });
+    // Variantes (barra, mancuernas, máquina): agrega ejercicios y máquinas sin tocar tus registros ni lo que corregiste en el catálogo.
+    this.version(2).stores({}).upgrade(async (t) => {
+      const nuevas = await agregarVariantes(await t.table<Ejercicio, string>('ejercicios').toArray());
+      await t.table('ejercicios').bulkPut(nuevas);
+      await t.table('equipos').bulkPut(semilla.equipos.filter((e) => semilla.EQUIPOS_V2.includes(e.id)));
+      // Solo la de hip thrust llega encendida; las demás se activan en Gimnasio.
+      const sumar = (l: string[]) => [...new Set([...l, ...semilla.EQUIPOS_V2.filter((id) => semilla.gimnasios[0].equipos.includes(id))])];
+      await t.table<Gimnasio, string>('gimnasios').toCollection().modify((g) => { g.equipos = sumar(g.equipos); });
+      await t.table<Sesion, string>('sesiones').where('estado').equals('abierta').modify((s) => { s.equipo.equipos = sumar(s.equipo.equipos); });
     });
     // Solo corre una vez, cuando la base se crea.
     this.on('populate', async () => {

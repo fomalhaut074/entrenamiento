@@ -1,6 +1,7 @@
 // Qué pesos se pueden armar de verdad con el equipo que hay.
 import type { Disco, EquipoDisponible, TipoCarga } from './tipos';
 
+const EPS = 0.001;
 const cache = new Map<string, Map<number, number[]>>();
 
 /**
@@ -49,6 +50,9 @@ export function pesosPosibles(tipo: TipoCarga, eq: EquipoDisponible): number[] {
   }
 }
 
+/** Si se llega a ese peso con − y +. Si no, lo escribiste tú y no se redondea. */
+export const armable = (peso: number, pesos: number[]) => pesos.some((p) => Math.abs(p - peso) < EPS);
+
 /** Discos por lado para un peso, o null si no se puede armar o no lleva barra conocida. */
 export function discosPorLado(peso: number, tipo: TipoCarga, eq: EquipoDisponible): number[] | null {
   const barra = tipo === 'barra' ? eq.barraKg : tipo === 'barraz' ? eq.barraZKg : null;
@@ -56,7 +60,6 @@ export function discosPorLado(peso: number, tipo: TipoCarga, eq: EquipoDisponibl
   return combinacionesPorLado(eq.discos).get(Math.round((peso - barra) * 50)) ?? null;
 }
 
-const EPS = 0.001;
 export const subir = (peso: number, pesos: number[]) => pesos.find((p) => p > peso + EPS) ?? peso;
 export const bajar = (peso: number, pesos: number[]) => pesos.findLast((p) => p < peso - EPS) ?? peso;
 /** El peso armable más alto que no pasa del pedido. */

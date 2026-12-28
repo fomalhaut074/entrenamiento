@@ -68,6 +68,14 @@ export function usarAtras(abierta: boolean, cerrar: () => void) {
   }, [abierta]);
 }
 
+/**
+ * Cambia de pantalla después de cerrar una ventana. Cerrarla da un "atrás" que tarda un momento:
+ * si cambias antes de que termine, ese "atrás" te regresa a la pantalla que acabas de dejar.
+ */
+export function trasCerrar(f: () => void) {
+  if (history.state?.ventana) window.addEventListener('popstate', () => setTimeout(f), { once: true }); else f();
+}
+
 // ---- Instalación ----
 interface EventoInstalar extends Event { prompt(): Promise<unknown> }
 let evento: EventoInstalar | null = null;

@@ -5,7 +5,8 @@ import { calcularObjetivos, type Historial } from '../motor/objetivos';
 import { ejerciciosDelDia, faseDe, repartoDelDia, seriesDe } from '../motor/plan';
 import { semanaLibre, seriesAlResto } from '../motor/planear';
 import { empezar, hechas, navInicial, reducir } from '../motor/sesion';
-import { proponerSustitutos, sepuede } from '../motor/sustitutos';
+import { proponerSustitutos } from '../motor/sustitutos';
+import { comoPlan, varianteInicial } from '../motor/variantes';
 import type {
   BloqueCompleto, Dia, Ejercicio, EjercicioDeSesion, EjercicioPlaneado, EquipoDisponible, EstadoSesion, Marca, MedidaCorporal, Nivel, Sesion
 } from '../motor/tipos';
@@ -77,11 +78,11 @@ async function pasarAlPlan(s: EstadoSesion) {
   let bloque = plan.find((b) => b.id === bloqueId);
   const nombres: string[] = [];
   for (const e of s.ejercicios) {
-    if (!bloque || !e.resto || !e.planeadoId || e.planeadoId !== e.hecho.id) continue;
+    if (!bloque || !e.resto || !e.planeadoId || !comoPlan(e) || e.partido) continue;
     const r = seriesAlResto(bloque, dia, e.planeadoId, semanaLibre(sesiones, bloqueId, dia), hechas(s, e.id), rec?.decision === 'rechazada');
     if (r?.tipo !== 'cambio') continue;
     bloque = r.bloque;
-    nombres.push(minuscula(e.hecho.nombre));
+    nombres.push(minuscula(e.planeadoNombre ?? e.hecho.nombre));
   }
   if (nombres.length) await guardarPlan(plan, plan.map((b) => (b.id === bloqueId ? bloque! : b)), `Series de ${lista(nombres)}, día ${dia}`);
 }
@@ -132,6 +133,8 @@ export interface Memoria {
   historial: Map<string, { series: Historial; antes: string }>;
   marcas: Record<string, Marca>;
   pesoCorporal: number | null;
+  /** Por ejercicio del plan, las variantes con las que lo has hecho; primero la más reciente. */
+  usadas: Map<string, string[]>;
 }
 
 /** Lo que ya sabe la app de ti: sesiones cerradas, marcas y último peso. */
@@ -143,6 +146,7 @@ export async function cargarMemoria(): Promise<Memoria> {
 /** Recibe las sesiones y las medidas de la más antigua a la más reciente. */
 export function memoriaDe(todas: EstadoSesion[], marcas: Record<string, Marca>, medidas: MedidaCorporal[]): Memoria {
   const historial: Memoria['historial'] = new Map();
+  const usadas: Memoria['usadas'] = new Map();
   for (const s of todas.filter((x) => x.sesion.estado === 'cerrada').reverse()) {
     for (const e of s.ejercicios) {
       const mias = s.series.filter((x) => x.ejercicioSesionId === e.id);
@@ -152,8 +156,13 @@ export function memoriaDe(todas: EstadoSesion[], marcas: Record<string, Marca>, 
       if (s.sesion.fase !== 'descarga') h.series.push(mias);
       historial.set(e.hecho.id, h);
     }
+    // Las sesiones de antes de que hubiera variantes no cuentan como elección: ahí no se podía elegir.
+    for (const e of [...s.ejercicios].reverse()) {
+      if (!e.planeadoId || !e.hecho.familia || !comoPlan(e) || !s.series.some((x) => x.ejercicioSesionId === e.id)) continue;
+      usadas.set(e.planeadoId, [...(usadas.get(e.planeadoId) ?? []), e.hecho.id]);
+    }
   }
-  return { historial, marcas, pesoCorporal: medidas.findLast((m) => m.peso !== null)?.peso ?? null };
+  return { historial, usadas, marcas, pesoCorporal: medidas.findLast((m) => m.peso !== null)?.peso ?? null };
 }
 
 export function objetivosPara(e: Ejercicio, item: EjercicioPlaneado, series: number, bloque: BloqueCompleto, semana: number, equipo: EquipoDisponible, m: Memoria) {
@@ -189,7 +198,8 @@ export function prepararEjercicios(p: Preparacion): EjercicioDeSesion[] {
     if (!original) return [];
     const n = seriesDe(item, p.bloque, p.semana, p.sinSubida);
     let hecho = original, motivo = '', hoy = n;
-    if (!sepuede(original, p.equipo.equipos)) {
+    const variante = varianteInicial(original, p.catalogo, p.equipo.equipos, p.memoria.usadas.get(original.id) ?? [], usados.filter((id) => id !== original.id));
+    if (variante) { hecho = variante; usados.push(variante.id); } else {
       const nuevo = proponerSustitutos(original, p.catalogo, p.equipo.equipos, usados)[0];
       motivo = FALTA_EQUIPO;
       if (nuevo) { hecho = nuevo; usados.push(nuevo.id); } else hoy = 0;
@@ -197,7 +207,7 @@ export function prepararEjercicios(p: Preparacion): EjercicioDeSesion[] {
     const usado = hecho === original ? item : itemParaSustituto(item, original, hecho);
     const { objetivos, antes, aviso } = objetivosPara(hecho, usado, n, p.bloque, p.semana, p.equipo, p.memoria);
     return [{
-      id: nuevoId(), sesionId: p.sesionId, posicion, planeadoId: original.id, planeadoNombre: original.nombre, hecho,
+      id: nuevoId(), sesionId: p.sesionId, posicion, planeadoId: original.id, planeadoNombre: original.nombre, ...(original.familia && { planeadoFamilia: original.familia }), hecho,
       seriesPlan: n, seriesHoy: hoy, objetivos, motivo, parejaId: null, dividido: false, antes, aviso
     }];
   });

@@ -80,7 +80,7 @@ export function EditarEjercicio({ id }: { id: string }) {
           <span className="nota">Cada serie le cuenta completa.</span></label>
         <div className="grupo"><b>Músculos indirectos</b><div className="opciones">{catalogo.musculos.filter((m) => m !== e.musculo).map((m) => <button key={m} className="opcion" aria-pressed={e.indirectos.includes(m)} onClick={() => poner({ indirectos: alternar(e.indirectos, m) })}>{mayuscula(m)}</button>)}</div>
           <span className="nota">Cada serie les cuenta media.</span></div>
-        <div className="grupo"><b>Con qué se hace</b>{d.usado ? <p className="nota">{CARGAS.find((c) => c.valor === e.carga)!.texto}. No se puede cambiar porque ya tiene registros; crea otro ejercicio.</p>
+        <div className="grupo"><b>Con qué se hace</b>{e.familia ? <p className="nota">{e.variante}. Para hacerlo con otra cosa, elígela durante la sesión, bajo el nombre.</p> : d.usado ? <p className="nota">{CARGAS.find((c) => c.valor === e.carga)!.texto}. No se puede cambiar porque ya tiene registros; crea otro ejercicio.</p>
           : <Opciones etiqueta="Con qué se hace" columnas={3} valor={e.carga} elegir={(carga) => poner({ carga })} opciones={CARGAS} />}</div>
         {!d.usado && <div className="grupo"><b>Cómo se mide</b><Opciones etiqueta="Cómo se mide" columnas={3} valor={e.medida} elegir={(medida) => poner({ medida, base: medida === 'reps' ? [3, 8, 12] : [3, 30, 60] })} opciones={MEDIDAS} /></div>}
         <div className="grupo"><b>Equipo que necesita</b><div className="opciones">{d.equipos.map((q) => <button key={q.id} className="opcion" aria-pressed={e.equipo.includes(q.id)} onClick={() => poner({ equipo: alternar(e.equipo, q.id) })}>{q.nombre}</button>)}</div>

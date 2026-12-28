@@ -95,7 +95,7 @@ try {
 
   // Ir a otro ejercicio y regresar.
   await toca(/Ver los ejercicios/); await captura('lista'); await toca(/Hip thrust/);
-  await titulo('Hip thrust'); await toca(/Volver a press banca/); await titulo('Press banca'); assert.equal(await paso('peso'), antes);
+  await titulo('Hip thrust en máquina'); await toca(/Volver a press banca/); await titulo('Press banca'); assert.equal(await paso('peso'), antes);
   paso1('al regresar conserva el peso');
   await serie(); await sigue(); await serie(); await captura('descanso-ultima'); await sigue();
 
@@ -114,7 +114,7 @@ try {
   await p.getByText('Descansa', { exact: true }).waitFor();
   await sigue(); await serie(); await sigue(); await serie(); await sigue();
 
-  await titulo('Hip thrust');
+  await titulo('Hip thrust en máquina');
   await toca('Omitir', true); await toca('No tengo tiempo'); await captura('omitir'); await toca('Omitir hoy');
   await titulo('Día A terminado');
   await toca('Agregar ejercicio'); await p.getByLabel('Ejercicio', { exact: true }).selectOption({ label: 'Dominadas' });

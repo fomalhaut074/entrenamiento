@@ -15,7 +15,8 @@ import { volumenSemana } from '../motor/semana';
 import { ejercicio, estadoEj, faltan, hechas, objetivoDe, parejaActiva, restante, seriesDeEj, siguienteEj, sinMas, sugerencia, totalHoy, type Accion } from '../motor/sesion';
 import type { BloqueCompleto, Disco, Ejercicio, EstadoSesion } from '../motor/tipos';
 import type { Memoria } from '../datos/consultas';
-import { Agregar, CambiarSeries, ListaEjercicios, MasDatos, Omitir, Pareja, Sustituir, Terminar } from './Hojas';
+import { variantesDe } from '../motor/variantes';
+import { Agregar, cambiarEjercicio, CambiarSeries, ListaEjercicios, MasDatos, Omitir, Pareja, Sustituir, Terminar } from './Hojas';
 
 export interface Contexto {
   s: EstadoSesion;
@@ -78,6 +79,17 @@ export function Sesion() {
   );
 }
 
+/** Barra, mancuernas o máquina. Solo sale si hoy hay más de una opción. */
+function Variantes({ c }: { c: Contexto }) {
+  const { s, catalogo } = c;
+  const e = ejercicio(s, s.sesion.nav.ejId)!;
+  const otros = s.ejercicios.filter((x) => x.id !== e.id && !(e.partido && x.partido === e.partido)).map((x) => x.hecho.id);
+  const opciones = variantesDe(e.hecho, catalogo, s.sesion.equipo.equipos, otros);
+  if (opciones.length < 2) return null;
+  return <Opciones etiqueta="Con qué lo haces" columnas={opciones.length} valor={e.hecho.id} opciones={opciones.map((x) => ({ valor: x.id, texto: x.variante }))}
+    elegir={(id) => { if (id !== e.hecho.id) cambiarEjercicio(c, e, opciones.find((x) => x.id === id)!, ''); }} />;
+}
+
 function Cabecera({ c: { s, hacer, abrir } }: { c: Contexto }) {
   const { nav } = s.sesion;
   const fin = nav.modo === 'fin', registrar = nav.modo === 'registrar';
@@ -117,13 +129,13 @@ function Cabecera({ c: { s, hacer, abrir } }: { c: Contexto }) {
 }
 
 const AYUDA: Record<string, string> = {
-  mancuerna: 'Anota el peso de una sola mancuerna.', polea: 'Anota el peso que marca la polea.', maquina: 'Anota el peso que marca la máquina.',
+  mancuerna: 'Anota el peso de una sola mancuerna.', polea: 'Anota el peso que marca la polea.', maquina: 'Anota el peso que marca la máquina o la suma de sus discos.',
   lastre: 'Anota solo el lastre. Déjalo en 0 si usas tu peso.', barraz: 'Anota el total, con la barra incluida.'
 };
 
-function Discos({ peso, carga, equipo }: { peso: number; carga: Ejercicio['carga']; equipo: EstadoSesion['sesion']['equipo'] }) {
+function Discos({ peso, carga, variante, equipo }: { peso: number; carga: Ejercicio['carga']; variante?: string; equipo: EstadoSesion['sesion']['equipo'] }) {
   const lado = discosPorLado(peso, carga, equipo);
-  if (!lado) return <div className="discos"><p>{AYUDA[carga] ?? 'Con tus discos no se arma ese peso.'}</p></div>;
+  if (!lado) return <div className="discos"><p>{variante === 'Smith' ? 'Anota solo los discos, sin contar la barra del Smith.' : equipo.barraKg && (carga === 'barra' || (carga === 'barraz' && equipo.barraZKg !== null)) ? 'Con tus discos de kilos no se arma justo. Se guarda como lo escribiste.' : AYUDA[carga]}</p></div>;
   const barra = carga === 'barra' ? equipo.barraKg : equipo.barraZKg!;
   const texto = lado.length ? `Por lado: ${lado.map(num).join(' + ')} kg. Barra de ${num(barra)}.` : `Solo la barra de ${num(barra)} kg.`;
   return (
@@ -134,7 +146,8 @@ function Discos({ peso, carga, equipo }: { peso: number; carga: Ejercicio['carga
   );
 }
 
-function Registrar({ c: { s, hacer, abrir, memoria } }: { c: Contexto }) {
+function Registrar({ c }: { c: Contexto }) {
+  const { s, hacer, abrir, memoria } = c;
   const e = ejercicio(s, s.sesion.nav.ejId)!;
   const b = sugerencia(s, e.id);
   const mas = b.mas ?? sinMas;
@@ -148,8 +161,9 @@ function Registrar({ c: { s, hacer, abrir, memoria } }: { c: Contexto }) {
   const mias = seriesDeEj(s, e.id).map((x) => `${textoSerie(x, e)}, RIR ${x.rir}`).join('; ');
   return (
     <div className="cuerpo registrar">
-      <Discos peso={b.peso} carga={carga} equipo={s.sesion.equipo} />
-      <Paso nombre="peso" valor={num(b.peso)} unidad={carga === 'lastre' ? 'kg de lastre' : 'kg'} menos={() => poner({ peso: bajar(ultimo.current.peso, pesos) })} mas={() => poner({ peso: subir(ultimo.current.peso, pesos) })} />
+      <Variantes c={c} />
+      <Discos peso={b.peso} carga={carga} variante={e.hecho.variante} equipo={s.sesion.equipo} />
+      <Paso nombre="peso" valor={num(b.peso)} unidad={carga === 'lastre' ? 'kg de lastre' : 'kg'} min={carga === 'lastre' ? 0 : 0.5} escribir={(peso) => poner({ peso })} menos={() => poner({ peso: bajar(ultimo.current.peso, pesos) })} mas={() => poner({ peso: subir(ultimo.current.peso, pesos) })} />
       <Paso nombre={palabra[medida]} valor={b.reps} unidad={palabra[medida]} menos={() => poner({ reps: Math.max(salto[medida], ultimo.current.reps - salto[medida]) })} mas={() => poner({ reps: Math.min(999, ultimo.current.reps + salto[medida]) })} />
       <div className="grupo chico">
         <div className="pregunta">¿Cuántas más podías hacer? (RIR)</div>

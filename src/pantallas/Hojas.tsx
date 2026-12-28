@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { ir } from '../App';
 import { HastaCuando, restoDe } from '../componentes/HastaCuando';
+import { trasCerrar } from '../componentes/telefono';
 import { Hoja, Motivos, Opciones, Paso, PasoFila } from '../componentes/ui';
 import reglas from '../config/reglas.json';
 import { descartarSesion, itemLibre, itemParaSustituto, nuevoId, objetivosPara } from '../datos/consultas';
@@ -11,6 +12,7 @@ import { lista, mayuscula, minuscula, num, salto, series as nSeries } from '../m
 import { ejerciciosDelDia } from '../motor/plan';
 import { ejercicio, faltan, hechas, huecoParaAlternar, sinMas, sugerencia, totalHoy } from '../motor/sesion';
 import { proponerSustitutos } from '../motor/sustitutos';
+import { comoPlan } from '../motor/variantes';
 import type { Ejercicio, EjercicioDeSesion, EjercicioPlaneado, MasDatos as Mas } from '../motor/tipos';
 import type { Contexto } from './Sesion';
 
@@ -40,7 +42,7 @@ export function ListaEjercicios({ c }: { c: Contexto }) {
           {g.length > 1 && <div className="entre pareja-titulo"><span>Se alternan</span><button className="texto" onClick={() => hacer({ tipo: 'separar', ejId: g[0].id })}>Separar</button></div>}
           {g.map((e) => {
             const d = hechas(s, e.id), n = e.seriesHoy, aqui = nav.modo === 'registrar' && nav.ejId === e.id;
-            const detalle = n === 0 ? `Omitido hoy${e.motivo ? `, ${minuscula(e.motivo)}` : ''}` : `${d} de ${n}${!e.planeadoId ? ', agregado hoy' : e.planeadoId !== e.hecho.id ? `, en vez de ${minuscula(e.planeadoNombre!)}` : ''}`;
+            const detalle = n === 0 ? `Omitido hoy${e.motivo ? `, ${minuscula(e.motivo)}` : ''}` : `${d} de ${n}${!e.planeadoId ? ', agregado hoy' : !comoPlan(e) ? `, en vez de ${minuscula(e.planeadoNombre!)}` : ''}`;
             return (
               <button key={e.id} className={aqui ? 'fila aqui' : 'fila'} onClick={() => { hacer({ tipo: 'ir', ejId: e.id, ahora: Date.now() }); cerrar(); }}>
                 <span><b className={d >= n && !aqui ? 'lista' : ''}>{e.hecho.nombre}</b><small>{detalle}</small></span>
@@ -113,7 +115,7 @@ export function Agregar({ c }: { c: Contexto }) {
       <div className="bloque-pasos">
         <PasoFila nombre="Series" valor={f.series} menos={() => setF((y) => ({ ...y, series: Math.max(1, y.series - 1) }))} mas={() => setF((y) => ({ ...y, series: Math.min(reglas.sesion.maximoSeries, y.series + 1) }))} />
         <PasoFila nombre={{ reps: 'Repeticiones', metros: 'Metros', segundos: 'Segundos' }[f.e.medida]} valor={f.reps} menos={() => setF((y) => ({ ...y, reps: Math.max(paso, y.reps - paso) }))} mas={() => setF((y) => ({ ...y, reps: y.reps + paso }))} />
-        <PasoFila nombre={f.e.carga === 'mancuerna' ? 'Kilos por mancuerna' : f.e.carga === 'lastre' ? 'Kilos de lastre' : 'Kilos'} valor={num(f.peso)} menos={() => setF((y) => ({ ...y, peso: bajar(y.peso, pesos) }))} mas={() => setF((y) => ({ ...y, peso: subir(y.peso, pesos) }))} />
+        <PasoFila nombre={f.e.carga === 'mancuerna' ? 'Kilos por mancuerna' : f.e.carga === 'lastre' ? 'Kilos de lastre' : 'Kilos'} valor={num(f.peso)} min={f.e.carga === 'lastre' ? 0 : 0.5} escribir={(peso) => poner({ peso })} menos={() => setF((y) => ({ ...y, peso: bajar(y.peso, pesos) }))} mas={() => setF((y) => ({ ...y, peso: subir(y.peso, pesos) }))} />
       </div>
       {hecho && <div className="grupo chico"><div className="pregunta">RIR de esas series</div><Opciones etiqueta="RIR" columnas={5} valor={f.rir} elegir={(rir) => poner({ rir })} opciones={RIR} /></div>}
       {!hecho && hueco && <div className="grupo chico"><div className="pregunta">¿Cuándo?</div><Opciones etiqueta="Cuándo" valor={cuando} elegir={setCuando} opciones={[{ valor: 'pareja', texto: `Alternar con ${minuscula(hueco.hecho.nombre)}` }, { valor: 'final', texto: 'Al final' }]} /></div>}
@@ -148,20 +150,26 @@ export function CambiarSeries({ c }: { c: Contexto }) {
   );
 }
 
+/** Hace otro ejercicio en lugar de este, con el objetivo del plan y su propio historial. Sirve para sustituir y para cambiar de variante. */
+export function cambiarEjercicio({ s, hacer, catalogo, memoria, bloque }: Contexto, e: EjercicioDeSesion, nuevo: Ejercicio, motivo: string) {
+  const original = catalogo.find((x) => x.id === e.planeadoId), base = original ?? e.hecho;
+  const deHoy = ejerciciosDelDia(bloque, s.sesion.dia, s.sesion.semana).find((x) => x.ejercicioId === e.planeadoId);
+  const item: EjercicioPlaneado = deHoy ?? itemLibre(base);
+  const usado = nuevo.id === base.id ? item : itemParaSustituto(item, base, nuevo);
+  const r = objetivosPara(nuevo, usado, Math.max(1, e.seriesHoy - hechas(s, e.id)), bloque, s.sesion.semana, s.sesion.equipo, memoria);
+  hacer({ tipo: 'sustituir', ejId: e.id, nuevoId: nuevoId(), ejercicio: nuevo, ...r, motivo, ahora: Date.now(), familia: original?.familia });
+}
+
 export function Sustituir({ c }: { c: Contexto }) {
-  const { s, hacer, cerrar, catalogo, memoria, bloque } = c;
+  const { s, cerrar, catalogo } = c;
   const [motivo, setMotivo] = useState('');
   const e = ejercicio(s, s.sesion.nav.ejId)!;
   const original = catalogo.find((x) => x.id === e.planeadoId);
   const base = original ?? e.hecho;
   const alternativas = proponerSustitutos(base, catalogo, s.sesion.equipo.equipos, s.ejercicios.map((x) => x.hecho.id)).filter((x) => x.id !== e.hecho.id).slice(0, 4);
-  const opciones = original && original.id !== e.hecho.id ? [original, ...alternativas] : alternativas;
+  const opciones = original && !comoPlan(e) ? [original, ...alternativas] : alternativas;
   const cambiar = (nuevo: Ejercicio) => {
-    const deHoy = ejerciciosDelDia(bloque, s.sesion.dia, s.sesion.semana).find((x) => x.ejercicioId === e.planeadoId);
-    const item: EjercicioPlaneado = deHoy ?? itemLibre(base);
-    const usado = nuevo.id === base.id ? item : itemParaSustituto(item, base, nuevo);
-    const r = objetivosPara(nuevo, usado, Math.max(1, e.seriesHoy - hechas(s, e.id)), bloque, s.sesion.semana, s.sesion.equipo, memoria);
-    hacer({ tipo: 'sustituir', ejId: e.id, nuevoId: nuevoId(), ejercicio: nuevo, ...r, motivo, ahora: Date.now() });
+    cambiarEjercicio(c, e, nuevo, motivo);
     cerrar();
   };
   return (
@@ -200,7 +208,7 @@ export function Terminar({ c }: { c: Contexto }) {
     cerrar();
     await alTerminarDeGuardar();
     await descartarSesion(s.sesion.id);
-    ir('', true);
+    trasCerrar(() => ir('', true));
   };
   return (
     <Hoja titulo="¿Terminas aquí?" cerrar={cerrar}>

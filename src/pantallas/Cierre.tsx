@@ -11,6 +11,7 @@ import { alTerminarDeGuardar, usarSesion } from '../datos/usarSesion';
 import { fechaCorta, fechaISO, lista, mayuscula, minuscula, nombreDia, num, palabra, series as nSeries, textoSerie } from '../motor/formato';
 import { volumenHecho, volumenSemana } from '../motor/semana';
 import { estadoEj, seriesDeEj } from '../motor/sesion';
+import { variantesDe } from '../motor/variantes';
 import type { EjercicioDeSesion, EstadoSesion } from '../motor/tipos';
 import { excesos } from '../motor/volumen';
 import { Compartir } from './Compartir';
@@ -79,6 +80,7 @@ export function Cierre({ id }: { id: string }) {
         <section>
           <h2>Lo que registraste</h2>
           {s.ejercicios.map((e) => {
+            const variantes = variantesDe(e.hecho, d.catalogo, null, s.ejercicios.filter((x) => x.id !== e.id).map((x) => x.hecho.id));
             const mias = seriesDeEj(s, e.id), ver = abierto === e.id, dif = diferencia(s, e);
             return (
               <div key={e.id} className="registrado">
@@ -87,6 +89,11 @@ export function Cierre({ id }: { id: string }) {
                   {mias.length > 0 && <span className="accion">{ver ? 'Cerrar' : 'Editar'}</span>}
                 </button>
                 {datosResto && mias.length > 0 && dif && <HastaCuando e={e} n={mias.length} d={datosResto} elegir={(resto) => hacer({ tipo: 'resto', ejId: e.id, resto })} />}
+                {ver && variantes.length > 1 && <div className="grupo chico corregir">
+                  <div className="pregunta">¿Con qué lo hiciste?</div>
+                  <Opciones etiqueta={`Con qué hiciste ${minuscula(e.hecho.nombre)}`} valor={e.hecho.id} opciones={variantes.map((x) => ({ valor: x.id, texto: x.variante }))}
+                    elegir={(x) => { if (x !== e.hecho.id) hacer({ tipo: 'corregirVariante', ejId: e.id, ejercicio: variantes.find((v) => v.id === x)!, familia: d.catalogo.find((q) => q.id === e.planeadoId)?.familia }); }} />
+                  <span className="nota">Si lo cambias, revisa los kilos: con mancuernas se anota el peso de una sola.</span></div>}
                 {ver && <div className="editar">
                   <span /><span>{e.hecho.carga === 'lastre' ? 'Lastre' : 'Kilos'}</span><span>{mayuscula(palabra[e.hecho.medida])}</span><span>RIR</span><span />
                   {mias.map((x, k) => (

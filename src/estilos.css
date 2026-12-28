@@ -88,6 +88,14 @@ section { display: flex; flex-direction: column; gap: 9px; }
 .paso.alto .paso-boton { height: 92px; }
 .paso-fila { display: grid; grid-template-columns: minmax(0, 1fr) 56px 76px 56px; align-items: center; background: var(--suave); border-radius: 10px; padding-left: 14px; font-weight: 600; }
 .paso-fila .paso-boton { height: 56px; font-size: 30px; }
+.paso-valor > span { white-space: nowrap; }
+.escribible { min-width: 60px; min-height: 60px; padding: 0 6px; border: 0; background: none; color: inherit; line-height: 1; }
+.escribible b { border-bottom: 3px dotted var(--barra); }
+.escribiendo { width: 124px; height: 60px; border: 2px solid var(--barra); border-radius: 10px; padding: 0 4px; background: #fff; color: inherit; text-align: center; font: 700 44px/1 var(--titulos); vertical-align: middle; }
+.escribiendo[aria-invalid='true'] { border-color: #b3261e; }
+.paso-fila .escribible { min-width: 0; width: 100%; min-height: 48px; padding: 0; }
+.paso-fila .escribible b { font: 700 28px/1 var(--titulos); }
+.paso-fila .escribiendo { width: 100%; height: 48px; font-size: 26px; }
 .paso-fila > b { text-align: center; font: 700 28px/1 var(--titulos); white-space: nowrap; }
 .bloque-pasos { background: var(--suave); border-radius: 10px; }
 
@@ -125,6 +133,9 @@ input[type='range'] { display: block; width: 100%; height: 44px; accent-color: v
 .registrar { padding-top: 10px; gap: 11px; }
 .registrar .rejilla .opcion { min-height: 54px; font-size: 22px; }
 .registrar .paso-boton { height: 70px; }
+.registrar [aria-label='Con qué lo haces'] .opcion { min-height: 46px; font-size: 16px; }
+@media (max-width: 359px) { .registrar [aria-label='Con qué lo haces'] .opcion { font-size: 14px; } .paso .escribiendo { width: 100px; font-size: 38px; } }
+.corregir { padding: 6px 0 8px; }
 .info { min-height: 22px; }
 .discos { min-height: 24px; display: flex; flex-direction: column; justify-content: center; gap: 4px; font-size: 15px; font-weight: 600; color: var(--gris); }
 .barra { display: flex; align-items: center; height: 64px; overflow: hidden; }

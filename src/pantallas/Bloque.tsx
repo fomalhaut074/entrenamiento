@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ir } from '../App';
 import { AntesDespues, type Propuesta } from '../componentes/AntesDespues';
 import { Esperando } from '../componentes/Resguardo';
-import { usarAtras } from '../componentes/telefono';
+import { trasCerrar, usarAtras } from '../componentes/telefono';
 import { Hoja, Opciones, PasoFila } from '../componentes/ui';
 import catalogoJSON from '../config/catalogo.json';
 import reglas from '../config/reglas.json';
@@ -93,7 +93,7 @@ export function EditarBloque({ id }: { id: string }) {
         </div>
       </div>
       {abierto && ed.dias.find((x) => x.dia === abierto.dia)?.ejercicios[abierto.k] && <EditarItem key={`${abierto.dia}${abierto.k}`} ed={ed} dia={abierto.dia} k={abierto.k} ej={ej} escalera={b.escaleraPesada} poner={poner} irA={setAbierto} />}
-      {propuesta && <AntesDespues antes={d.plan} propuesta={propuesta} sesiones={d.sesiones} catalogo={ej} inicio={d.inicio} cerrar={() => setPropuesta(null)} alGuardar={() => { setPropuesta(null); setTimeout(salir, 50); }} />}
+      {propuesta && <AntesDespues antes={d.plan} propuesta={propuesta} sesiones={d.sesiones} catalogo={ej} inicio={d.inicio} cerrar={() => setPropuesta(null)} alGuardar={() => { setPropuesta(null); trasCerrar(salir); }} />}
     </main>
   );
 }

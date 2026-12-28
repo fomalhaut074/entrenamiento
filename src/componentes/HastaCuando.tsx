@@ -2,13 +2,14 @@
 import { minuscula, num, series as nSeries } from '../motor/formato';
 import { avisosDeVolumen, semanaLibre, seriesAlResto, volumenDeSemana, type Resto } from '../motor/planear';
 import type { BloqueCompleto, Ejercicio, EjercicioDeSesion, Sesion } from '../motor/tipos';
+import { comoPlan } from '../motor/variantes';
 import { Opciones } from './ui';
 
 export interface DatosResto { bloque: BloqueCompleto; dia: string; sesiones: Pick<Sesion, 'bloqueId' | 'semana' | 'dia'>[]; catalogo: Map<string, Ejercicio>; sinSubida: boolean }
 
-/** Solo para ejercicios del plan hechos tal cual: un sustituto o un agregado no tiene series en el plan que cambiar. */
+/** Solo para ejercicios del plan, con cualquier variante pero una sola: un sustituto o un agregado no tiene series en el plan que cambiar. */
 export function restoDe(e: EjercicioDeSesion, n: number, d: DatosResto): Resto | null {
-  if (!e.planeadoId || e.planeadoId !== e.hecho.id || e.dividido || n === e.seriesPlan) return null;
+  if (!e.planeadoId || !comoPlan(e) || e.dividido || e.partido || n === e.seriesPlan) return null;
   return seriesAlResto(d.bloque, d.dia, e.planeadoId, semanaLibre(d.sesiones, d.bloque.id, d.dia), n, d.sinSubida);
 }
 

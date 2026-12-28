@@ -6,7 +6,7 @@ import type { Bloque, Disco, Ejercicio, EjercicioPlaneado, Equipo, Gimnasio, Niv
 
 interface EjercicioJSON {
   id: string; nombre: string; musculo: string; indirectos: string[]; equipo: string[]; carga: string; patron: string; base: number[];
-  medida?: string; basico?: boolean; pesado?: boolean;
+  medida?: string; basico?: boolean; pesado?: boolean; familia?: string; variante?: string; primera?: string;
 }
 
 export const ejercicios: Ejercicio[] = (catalogo.ejercicios as EjercicioJSON[]).map((e) => ({
@@ -76,3 +76,23 @@ const gimnasio = (id: string, nombre: string): Gimnasio => ({
   barraKg: catalogo.barraKg, barraZKg: null, saltos: catalogo.saltos
 });
 export const gimnasios: Gimnasio[] = [gimnasio('principal', 'Mi gimnasio'), gimnasio('otro', 'Otro gimnasio')];
+
+/** Máquinas que llegaron con las variantes. */
+export const EQUIPOS_V2 = ['maq-hip-thrust', 'maq-press-hombros', 'maq-press-inclinado', 'maq-remo', 'maq-laterales', 'maq-aperturas', 'smith'];
+
+/**
+ * Filas que faltan o cambian en un catálogo de antes de las variantes.
+ * A lo que ya existe solo se le pone su familia. Si ya habías creado uno igual, ese pasa a ser la variante y conserva su historial.
+ */
+export function agregarVariantes(actuales: Ejercicio[]): Ejercicio[] {
+  const limpio = (s: string) => s.trim().toLowerCase();
+  return ejercicios.filter((e) => e.familia).flatMap((e) => {
+    const etiquetas = { familia: e.familia, variante: e.variante, ...(e.primera && { primera: e.primera }) };
+    const mio = actuales.find((x) => x.id === e.id);
+    // Si le cambiaste con qué se hace, su etiqueta ya no sería cierta: se queda como lo dejaste.
+    if (mio) return mio.carga === e.carga && mio.musculo === e.musculo && mio.medida === e.medida ? [{ ...mio, ...etiquetas }] : [];
+    const igual = actuales.find((x) => limpio(x.nombre) === limpio(e.nombre));
+    if (igual && igual.carga === e.carga && igual.musculo === e.musculo && igual.medida === e.medida) return [{ ...igual, ...etiquetas }];
+    return [igual ? { ...e, nombre: `${e.nombre} (de la app)` } : e];
+  });
+}

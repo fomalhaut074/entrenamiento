@@ -2,7 +2,7 @@
   "volumen": { "directa": 1, "indirecta": 0.5, "avisoSesion": 11, "maximoSemana": 17 },
   "unRM": { "repsMax": 8, "rirMax": 3 },
   "inicio": { "factorMarcas": 0.8, "seriesSemana1": 0.6667 },
-  "progresion": { "semanaSubida": 5, "saltoMaximo": 0.05, "ruido": 0.04 },
+  "progresion": { "semanaSubida": 5, "saltoMaximo": 0.05, "saltoMinimo": 0.02, "ruido": 0.04 },
   "pesada": { "descuento": 0.1, "rir": 2, "escalera": [5, 5, 5, 4, 4, 3, 3] },
   "rir": {
     "hipertrofia": {
