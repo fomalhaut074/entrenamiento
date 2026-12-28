@@ -8,7 +8,7 @@ import { guardarPlan } from '../datos/consultas';
 import { vigilar } from './Resguardo';
 import { Hoja } from './ui';
 
-export interface Propuesta { titulo: string; boton: string; plan: BloqueCompleto[] }
+export interface Propuesta { titulo: string; boton: string; plan: BloqueCompleto[]; nota?: string }
 const conAnio = (f: string) => `${fechaCorta(f)} de ${deISO(f).getFullYear()}`;
 
 export function AntesDespues({ antes, propuesta, sesiones, catalogo, inicio, cerrar, alGuardar }: {
@@ -41,7 +41,7 @@ export function AntesDespues({ antes, propuesta, sesiones, catalogo, inicio, cer
         </section>
       ))}
       <p>{c.semanas[0] === c.semanas[1] ? `Tu plan sigue en ${c.semanas[0]} semanas` : `Tu plan pasa de ${c.semanas[0]} a ${c.semanas[1]} semanas`}{f1 === f2 ? ` y termina cerca del ${conAnio(f2)}.` : `. Terminaría cerca del ${conAnio(f2)} en vez del ${conAnio(f1)}.`}</p>
-      <p className="nota">Lo que ya entrenaste no cambia. Puedes deshacerlo en Plan antes de tu siguiente sesión.</p>
+      <p className="nota">{propuesta.nota && `${propuesta.nota} `}Lo que ya entrenaste no cambia. Puedes deshacerlo en Plan antes de tu siguiente sesión.</p>
       <p role="alert" className="fuerte">{error}</p>
       <button className="principal" onClick={() => void guardar()}>{propuesta.boton}</button>
     </Hoja>

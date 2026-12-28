@@ -5,11 +5,13 @@ import { AntesDespues, type Propuesta } from '../componentes/AntesDespues';
 import { Esperando } from '../componentes/Resguardo';
 import { usarAtras } from '../componentes/telefono';
 import { cambioPorDeshacer, cargarPlan, deshacerPlan, nuevoId } from '../datos/consultas';
+import { Opciones } from '../componentes/ui';
 import { ajuste, db } from '../datos/db';
-import { fechaCorta, fechaISO, lista, mayuscula, num, receta } from '../motor/formato';
+import { recetaReparto } from '../datos/semilla';
+import { fechaCorta, fechaISO, idsReparto, lista, mayuscula, minuscula, nombreDia, nombreReparto, num, receta } from '../motor/formato';
 import { faseDe, fechasEstimadas, posicionActual } from '../motor/plan';
-import { borrar, duplicar, edicionDe, metasDe, mover, primeroLibre } from '../motor/planear';
-import type { BloqueCompleto, Ejercicio } from '../motor/tipos';
+import { borrar, cambiarReparto, duplicar, edicionDe, inicioReparto, metasDe, mover, primeroLibre, repartoDe, semanaDeCambio } from '../motor/planear';
+import type { BloqueCompleto, Ejercicio, Sesion } from '../motor/tipos';
 
 export const leerPlan = async () => ({
   plan: await cargarPlan(), sesiones: await db.sesiones.toArray(), ejercicios: await db.ejercicios.toArray(), inicio: (await ajuste<string>('inicioPlan'))!,
@@ -21,6 +23,19 @@ const Semanas = ({ b, actual, terminado }: { b: BloqueCompleto; actual: number; 
   <span className="semanas" aria-hidden="true">{Array.from({ length: b.semanas }, (_, i) => (
     <i key={i} className={`${terminado || i + 1 < actual ? 'hecha' : i + 1 === actual ? 'actual' : ''} ${faseDe(b, i + 1) === 'descarga' ? 'descarga' : ''}`} />))}</span>
 );
+
+/** Full body o torso, pierna, full. Solo sale en los bloques que tienen los dos planeados. */
+function Reparto({ b, sesiones, proponer }: { b: BloqueCompleto; sesiones: Sesion[]; proponer: (id: string, nuevo: BloqueCompleto) => void }) {
+  const actual = repartoDe(b), f = semanaDeCambio(b, sesiones), inicio = inicioReparto(b);
+  const ids = idsReparto.filter((id) => id === actual || b.guardados?.[id] || recetaReparto(b.id, id));
+  if (ids.length < 2 || f > b.semanas) return null;
+  return <div className="reparto">
+    <h3>Reparto</h3>
+    <Opciones etiqueta="Reparto" columnas={2} valor={actual} opciones={ids.map((id) => ({ valor: id, texto: nombreReparto(id) }))}
+      elegir={(id) => { if (id !== actual) proponer(id, cambiarReparto(b, id, sesiones, recetaReparto(b.id, id))); }} />
+    <p className="nota">{inicio > 1 && inicio >= f ? `Este empieza en la semana ${inicio}; lo que falta de la ${inicio - 1} sigue como estaba. ` : f > 1 ? `Si lo cambias, empieza en la semana ${f}. ` : ''}Cada reparto guarda tus ajustes y puedes regresar cuando quieras.</p>
+  </div>;
+}
 
 export function Plan() {
   const d = useLiveQuery(leerPlan);
@@ -55,6 +70,10 @@ export function Plan() {
                 <Semanas b={b} actual={aqui ? p.semana : 0} terminado={f.terminado} />
               </summary>
               {!f.terminado && <button className="principal chico" onClick={() => ir('bloque/' + b.id)}>Editar este bloque</button>}
+              {!f.terminado && <Reparto b={b} sesiones={sesiones} proponer={(id, nuevo) => setPropuesta({
+                titulo: `${b.nombre} pasa a ${minuscula(nombreReparto(id))}`, boton: 'Cambiar reparto', plan: plan.map((x) => (x.id === b.id ? nuevo : x)),
+                nota: `Tu reparto de ${minuscula(nombreReparto(repartoDe(b)))} se queda guardado y puedes regresar a él cuando quieras.`
+              })} />}
               <div className="dos acciones">
                 {i >= libre && <>
                   <button className="borde" disabled={i === libre} onClick={() => proponer(`${b.nombre} se adelanta un lugar`, 'Mover', mover(plan, b.id, -1, sesiones))}>Mover antes</button>
@@ -66,7 +85,7 @@ export function Plan() {
               {alta.length > 0 && <p><b>Prioridad alta:</b> {lista(alta)}.</p>}
               {media.length > 0 && <p><b>Media:</b> {lista(media)}.</p>}
               {b.comida && <p><b>Comida:</b> {b.comida}.</p>}
-              {edicionDe(b).dias.map((x) => <div key={x.dia}><h3>Día {x.dia}</h3>{x.ejercicios.map((e) => <div key={e.ejercicioId} className="renglon"><span>{ej.get(e.ejercicioId)?.nombre ?? 'Ejercicio borrado'}</span><b>{receta(e, ej.get(e.ejercicioId)?.medida ?? 'reps')}</b></div>)}</div>)}
+              {edicionDe(b).dias.map((x) => <div key={x.dia}><h3>Día {nombreDia(x.dia, repartoDe(b))}</h3>{x.ejercicios.map((e) => <div key={e.ejercicioId} className="renglon"><span>{ej.get(e.ejercicioId)?.nombre ?? 'Ejercicio borrado'}</span><b>{receta(e, ej.get(e.ejercicioId)?.medida ?? 'reps')}</b></div>)}</div>)}
               <h3>Series por semana</h3>
               <p>{Object.entries(metasDe(b, ej)).map(([m, [x, y]]) => `${m} ${num(x)}${x === y ? '' : `→${num(y)}`}`).join(', ')}.</p>
             </details>

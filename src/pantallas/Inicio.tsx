@@ -8,8 +8,8 @@ import { CampoNumero, Hoja, Opciones, Paso } from '../componentes/ui';
 import reglas from '../config/reglas.json';
 import { cargarMemoria, cargarPlan, cargarTodas, descartarSesion, prepararEjercicios, saltarDia } from '../datos/consultas';
 import { ajuste, cambiarPrueba, db, enPrueba } from '../datos/db';
-import { diasEntre, fechaCorta, fechaISO, lista, mayuscula, minuscula, series as nSeries, sumarDias, uno } from '../motor/formato';
-import { diasDe, faseDe, posicionActual, semanaAnterior, seriesDe, seriesDelDia } from '../motor/plan';
+import { apodoDia, diasEntre, fechaCorta, fechaISO, lista, mayuscula, minuscula, nombreDia, series as nSeries, sumarDias, uno } from '../motor/formato';
+import { diasDe, faseDe, posicionActual, repartoDelDia, semanaAnterior, seriesDe, seriesDelDia } from '../motor/plan';
 import { minutosEstimados } from '../motor/sesion';
 import type { BloqueCompleto, MedidaCorporal } from '../motor/tipos';
 import { Compartir } from './Compartir';
@@ -38,6 +38,7 @@ export function Inicio() {
   const p = posicionActual(plan, sesiones);
   const sinSubida = p ? recs.some((r) => r.id === `subida:${p.bloque.id}` && r.decision === 'rechazada') : false;
   const dia = p ? (p.pendientes.includes(elegido) ? elegido : p.pendientes[0]) : '';
+  const reparto = p ? repartoDelDia(p.bloque, dia, p.semana) : undefined;
   const anterior = p && semanaAnterior(plan, sesiones, p);
   const cerradas = todas.filter((t) => t.sesion.estado !== 'abierta').reverse();
   const pendientes = cerradas.filter((t) => t.sesion.estado === 'cerrada' && !t.sesion.respaldada).length;
@@ -51,12 +52,12 @@ export function Inicio() {
       <header className="cabecera">
         {abierta ? <>
           <div className="sobre">{abierta.sesion.bloque}, semana {abierta.sesion.semana}</div>
-          <h1>Dejaste a medias el día {abierta.sesion.dia}</h1>
+          <h1>Dejaste a medias el día {nombreDia(abierta.sesion.dia, abierta.sesion.reparto)}</h1>
           <p>Llevas {abierta.series.length === 1 ? '1 serie guardada' : `${abierta.series.length} series guardadas`}. Todo está como lo dejaste.</p>
           <button className="oscuro" onClick={() => ir('sesion')}>Seguir día {abierta.sesion.dia}</button>
         </> : p ? <>
           <div className="sobre">{p.bloque.nombre}, semana {p.semana} de {p.bloque.semanas}{faseDe(p.bloque, p.semana) === 'descarga' ? ', descarga' : ''}</div>
-          <h1>{dia === p.pendientes[0] ? `Hoy toca el día ${dia}` : `Hoy harás el día ${dia}`}</h1>
+          <h1>{dia === p.pendientes[0] ? `Hoy toca el día ${nombreDia(dia, reparto)}` : `Hoy harás el día ${nombreDia(dia, reparto)}`}</h1>
           <p>{resumen}</p>
           {enPrueba ? <button className="oscuro" onClick={() => cambiarPrueba(false)}>Volver a mis datos para entrenar</button>
             : <button className="oscuro" onClick={() => ir('antes/' + dia)}>Empezar día {dia}</button>}
@@ -68,13 +69,13 @@ export function Inicio() {
           <section>
             <h2>Esta semana</h2>
             <div className="dias">
-              {diasDe(p.bloque, p.semana).map(({ dia: k }) => {
+              {diasDe(p.bloque, p.semana).map(({ dia: k, reparto: r }) => {
                 const listo = p.listos[k];
                 const aMedias = abierta?.sesion.dia === k;
                 return (
                   <button key={k} className="opcion dia" aria-pressed={!listo && !abierta && k === dia} disabled={!!abierta || listo?.estado === 'saltada'}
                     onClick={() => (listo ? ir('cierre/' + listo.id) : setElegido(k))}>
-                    <b>Día {k}</b><span>{listo ? (listo.estado === 'saltada' ? 'Saltado' : 'Hecho') : aMedias ? 'A medias' : nSeries(seriesDelDia(p.bloque, k, p.semana, sinSubida))}</span>
+                    <b>Día {k}</b>{apodoDia(k, r) && <span className="apodo">{apodoDia(k, r)}</span>}<span>{listo ? (listo.estado === 'saltada' ? 'Saltado' : 'Hecho') : aMedias ? 'A medias' : nSeries(seriesDelDia(p.bloque, k, p.semana, sinSubida))}</span>
                   </button>
                 );
               })}
@@ -90,7 +91,7 @@ export function Inicio() {
           {cerradas.length === 0 && <p className="nota">Aquí aparecerán tus sesiones. Tócalas para verlas o corregirlas.</p>}
           {(verTodo ? cerradas : cerradas.slice(0, 3)).map(({ sesion: s, series }) => (
             <button key={s.id} className="renglon" onClick={() => { if (s.estado === 'saltada') { setRecuperar(s.id); setHoja('saltado'); } else ir('cierre/' + s.id); }}>
-              <b>Día {s.dia}, semana {s.semana}</b><span>{fechaCorta(fechaISO(s.inicio))}, {s.estado === 'saltada' ? 'saltado' : nSeries(series.length)}</span>
+              <b>Día {nombreDia(s.dia, s.reparto)}, semana {s.semana}</b><span>{fechaCorta(fechaISO(s.inicio))}, {s.estado === 'saltada' ? 'saltado' : nSeries(series.length)}</span>
             </button>
           ))}
           {cerradas.length > 3 && <button className="texto izquierda" onClick={() => setVerTodo(!verTodo)}>{verTodo ? 'Ver menos' : `Ver las ${cerradas.length}`}</button>}

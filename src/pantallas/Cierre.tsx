@@ -8,7 +8,7 @@ import { CampoNumero, Opciones } from '../componentes/ui';
 import { cargarPlan, cargarTodas, descartarSesion } from '../datos/consultas';
 import { db } from '../datos/db';
 import { alTerminarDeGuardar, usarSesion } from '../datos/usarSesion';
-import { fechaCorta, fechaISO, lista, mayuscula, minuscula, num, palabra, series as nSeries, textoSerie } from '../motor/formato';
+import { fechaCorta, fechaISO, lista, mayuscula, minuscula, nombreDia, num, palabra, series as nSeries, textoSerie } from '../motor/formato';
 import { volumenHecho, volumenSemana } from '../motor/semana';
 import { estadoEj, seriesDeEj } from '../motor/sesion';
 import type { EjercicioDeSesion, EstadoSesion } from '../motor/tipos';
@@ -61,7 +61,7 @@ export function Cierre({ id }: { id: string }) {
     <main className="pantalla">
       {error && <div className="error" role="alert">El último cambio todavía no se guarda. Cierra otras ventanas de la app y revisa el espacio de tu teléfono.</div>}
       <header className="cabecera">
-        <div className="sobre entre"><span>Día {sesion.dia}, semana {sesion.semana}{enCurso ? '' : `, ${fechaCorta(fechaISO(sesion.inicio))}`}</span>
+        <div className="sobre entre"><span>Día {nombreDia(sesion.dia, sesion.reparto)}, semana {sesion.semana}{enCurso ? '' : `, ${fechaCorta(fechaISO(sesion.inicio))}`}</span>
           <button className="subrayado" onClick={() => ir(enCurso ? 'sesion' : '', true)}>Volver</button></div>
         <h1>{nSeries(s.series.length)} {s.series.length === 1 ? 'hecha' : 'hechas'}</h1>
         <p>El plan pedía {sesion.seriesPlaneadas}. {enCurso ? 'Tardaste' : 'Duró'} {minutos === 1 ? '1 minuto' : `${minutos} minutos`}.</p>

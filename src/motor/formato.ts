@@ -1,4 +1,5 @@
 // Textos y fechas. Las fechas usan la hora de tu teléfono, no la de Londres.
+import repartos from '../config/repartos.json';
 import type { EjercicioDeSesion, EjercicioPlaneado, Medida, ObjetivoSerie, Serie, TipoCarga } from './tipos';
 
 export const num = (x: number) => String(Math.round(x * 100) / 100);
@@ -14,6 +15,16 @@ export function lista(partes: string[]): string {
   const ultima = partes[partes.length - 1];
   return partes.slice(0, -1).join(', ') + (/^h?i(?!e)/i.test(ultima) ? ' e ' : ' y ') + ultima;
 }
+
+export const FULL_BODY = 'full-body';
+const REPARTOS: Record<string, { nombre: string; csv: string; dias: Record<string, string> }> = repartos;
+export const idsReparto = Object.keys(REPARTOS);
+export const nombreReparto = (id = FULL_BODY) => REPARTOS[id]?.nombre ?? id;
+export const repartoCSV = (id = FULL_BODY) => REPARTOS[id]?.csv ?? id;
+/** "Torso" para el día A de torso, pierna, full; vacío en full body. */
+export const apodoDia = (dia: string, reparto = FULL_BODY) => REPARTOS[reparto]?.dias[dia] ?? '';
+/** "A, Torso", o solo "A" en full body. */
+export const nombreDia = (dia: string, reparto?: string) => [dia, apodoDia(dia, reparto)].filter(Boolean).join(', ');
 
 const dos = (n: number) => String(n).padStart(2, '0');
 export function fechaISO(t: number | Date): string {

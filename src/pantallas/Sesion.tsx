@@ -9,7 +9,7 @@ import { cargarMemoria, cargarPlan, cargarTodas, nuevoId } from '../datos/consul
 import { db } from '../datos/db';
 import { alTerminarDeGuardar, usarSesion } from '../datos/usarSesion';
 import { bajar, discosPorLado, pesosPosibles, subir } from '../motor/discos';
-import { minuscula, num, palabra, reloj, salto, series as nSeries, textoCarga, textoObjetivo, textoSerie } from '../motor/formato';
+import { minuscula, nombreDia, num, palabra, reloj, salto, series as nSeries, textoCarga, textoObjetivo, textoSerie } from '../motor/formato';
 import { PRIMERA_VEZ } from '../motor/objetivos';
 import { volumenSemana } from '../motor/semana';
 import { ejercicio, estadoEj, faltan, hechas, objetivoDe, parejaActiva, restante, seriesDeEj, siguienteEj, sinMas, sugerencia, totalHoy, type Accion } from '../motor/sesion';
@@ -93,7 +93,7 @@ function Cabecera({ c: { s, hacer, abrir } }: { c: Contexto }) {
     <header className="cabecera">
       <div className="sobre entre">
         {aparte ? <button className="subrayado grande" onClick={() => hacer({ tipo: 'volver', ahora: Date.now() })}>Volver a {minuscula(aparte.hecho.nombre)}{queda ? `, ${reloj(queda)}` : ''}</button>
-          : <button className="subrayado sin-linea" aria-label="Ir al inicio sin terminar" onClick={() => ir('')}>‹ Día {s.sesion.dia}, semana {s.sesion.semana}</button>}
+          : <button className="subrayado sin-linea" aria-label="Ir al inicio sin terminar" onClick={() => ir('')}>‹ Día {nombreDia(s.sesion.dia, s.sesion.reparto)}, semana {s.sesion.semana}</button>}
         {!fin && <button className="subrayado" onClick={() => (s.ejercicios.some((x) => faltan(s, x.id) > 0) ? abrir('terminar') : hacer({ tipo: 'siguiente', ahora: Date.now() }))}>Terminar</button>}
       </div>
       <button className="avance" aria-label={`Ver los ejercicios. ${s.series.length} de ${totalHoy(s)} series hechas`} onClick={() => abrir('lista')}>

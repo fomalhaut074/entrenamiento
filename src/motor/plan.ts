@@ -9,12 +9,18 @@ export const conDescarga = (b: Bloque) => b.semanas >= reglas.descarga.semanasMi
 export const ultimaDeTrabajo = (b: Bloque) => (conDescarga(b) ? b.semanas - 1 : b.semanas);
 
 /** La receta de un día en una semana: la vigente o la que tenía entonces. */
-export const ejerciciosDe = (d: SesionPlaneada, semana: number): EjercicioPlaneado[] =>
-  d.previas?.find((p) => p.hasta >= semana)?.ejercicios ?? d.ejercicios;
+export const versionDe = (d: SesionPlaneada, semana: number): { ejercicios: EjercicioPlaneado[]; reparto?: string } =>
+  d.previas?.find((p) => p.hasta >= semana) ?? d;
+export const ejerciciosDe = (d: SesionPlaneada, semana: number) => versionDe(d, semana).ejercicios;
 
 /** Los días que tocan en una semana, con su receta de esa semana. */
-export const diasDe = (b: BloqueCompleto, semana: number): { dia: Dia; ejercicios: EjercicioPlaneado[] }[] =>
-  b.dias.filter((d) => (d.desde ?? 1) <= semana && semana <= (d.hasta ?? Infinity)).map((d) => ({ dia: d.dia, ejercicios: ejerciciosDe(d, semana) }));
+export const diasDe = (b: BloqueCompleto, semana: number): { dia: Dia; ejercicios: EjercicioPlaneado[]; reparto?: string }[] =>
+  b.dias.filter((d) => (d.desde ?? 1) <= semana && semana <= (d.hasta ?? Infinity)).map((d) => {
+    const { ejercicios, reparto } = versionDe(d, semana);
+    return { dia: d.dia, ejercicios, ...(reparto && { reparto }) };
+  });
+/** El reparto de un día en esa semana; undefined es full body. */
+export const repartoDelDia = (b: BloqueCompleto, dia: Dia, semana: number) => diasDe(b, semana).find((d) => d.dia === dia)?.reparto;
 export const ejerciciosDelDia = (b: BloqueCompleto, dia: Dia, semana: number) => diasDe(b, semana).find((d) => d.dia === dia)?.ejercicios ?? [];
 
 export function faseDe(b: Bloque, semana: number): Fase {

@@ -6,8 +6,8 @@ import { Opciones, PasoFila } from '../componentes/ui';
 import reglas from '../config/reglas.json';
 import { cargarMemoria, cargarPlan, crearSesion, prepararEjercicios } from '../datos/consultas';
 import { ajuste, db, guardarAjuste } from '../datos/db';
-import { fechaISO, minuscula, num } from '../motor/formato';
-import { ejerciciosDelDia, posicionActual } from '../motor/plan';
+import { fechaISO, minuscula, nombreDia, num } from '../motor/formato';
+import { ejerciciosDelDia, posicionActual, repartoDelDia } from '../motor/plan';
 import type { EstadoDiario } from '../motor/tipos';
 
 const PREGUNTAS = [['energia', 'Energía'], ['cuerpo', 'Cuerpo recuperado'], ['bienestar', 'Bienestar general'], ['calma', 'Calma, sin estrés'], ['ganas', 'Ganas de entrenar']] as const;
@@ -82,7 +82,7 @@ export function Antes({ dia }: { dia: string }) {
   return (
     <main className="pantalla">
       <header className="cabecera">
-        <div className="sobre entre"><span>Día {dia}, semana {p.semana}</span><button className="subrayado" onClick={() => ir('', true)}>Volver</button></div>
+        <div className="sobre entre"><span>Día {nombreDia(dia, repartoDelDia(p.bloque, dia, p.semana))}, semana {p.semana}</span><button className="subrayado" onClick={() => ir('', true)}>Volver</button></div>
         <h1>Antes de empezar</h1>
         <p>Contesta lo que quieras. Tarda menos de 20 segundos.</p>
       </header>

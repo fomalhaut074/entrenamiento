@@ -1,11 +1,12 @@
 import 'fake-indexeddb/auto';
 import { beforeAll, expect, it } from 'vitest';
-import { gimnasios } from './semilla';
+import { gimnasios, recetaReparto } from './semilla';
 import { cambiarGimnasio, cambioPorDeshacer, cargarMemoria, cargarPlan, cargarSesion, crearSesion, deshacerPlan, guardarCambios, guardarPlan, saltarDia } from './consultas';
 import { db } from './db';
 import { reducir, type Accion } from '../motor/sesion';
 import { ejerciciosDelDia, posicionActual, seriesDe } from '../motor/plan';
-import { mover } from '../motor/planear';
+import { generarCSV } from '../motor/csv';
+import { cambiarReparto, mover } from '../motor/planear';
 
 beforeAll(() => db.open());
 
@@ -88,4 +89,29 @@ it('no guarda un plan hecho sobre una versión vieja, y no deshace después de e
   expect(await cambioPorDeshacer()).toBeNull();
   await deshacerPlan();
   expect((await cargarPlan())[4].id).toBe(otro[4].id);
+});
+
+it('cambiar de reparto se guarda, se puede deshacer y la sesión recuerda cuál era', async () => {
+  await db.sesiones.clear(); await db.ejerciciosSesion.clear(); await db.series.clear();
+  const plan = await cargarPlan(), i = plan.findIndex((b) => b.id === 'bloque-1');
+  const con = (p: typeof plan, b: (typeof plan)[number]) => p.map((x) => (x.id === b.id ? b : x));
+  const torso = con(plan, cambiarReparto(plan[i], 'torso-pierna', [], recetaReparto('bloque-1', 'torso-pierna')));
+  await guardarPlan(plan, torso, 'Reparto');
+  expect(await cargarPlan()).toEqual(torso);
+  await deshacerPlan();
+  expect(await cargarPlan()).toEqual(plan);
+  await guardarPlan(plan, torso, 'Reparto');
+  await new Promise((r) => setTimeout(r, 5));
+  const id = await crearSesion({ bloque: (await cargarPlan())[i], semana: 1, dia: 'B', equipo: gimnasios[0], gimnasio: '', sinSubida: false });
+  const s = (await cargarSesion(id))!;
+  expect([s.sesion.reparto, s.ejercicios[0].hecho.id, s.ejercicios.length]).toEqual(['torso-pierna', 'sentadilla', 6]);
+  await guardarCambios(s, reducir(s, { tipo: 'cerrar', ahora: Date.now() }));
+  // De regreso: ya no se puede deshacer, pero el full body sigue guardado y vale desde la semana 2.
+  const antes = await cargarPlan(), sesiones = await db.sesiones.toArray();
+  await guardarPlan(antes, con(antes, cambiarReparto(antes[i], 'full-body', sesiones)), 'Reparto');
+  const b = (await cargarPlan())[i];
+  expect([1, 2].map((w) => ejerciciosDelDia(b, 'B', w))).toEqual([ejerciciosDelDia(torso[i], 'B', 1), ejerciciosDelDia(plan[i], 'B', 2)]);
+  expect((await db.sesiones.get(id))!.reparto).toBe('torso-pierna');
+  const { sesiones: csv } = generarCSV({ sesiones: [(await cargarSesion(id))!], estados: [], medidas: [] });
+  expect(csv.trim().split('\r\n').map((l) => l.split(',').at(-1))).toEqual(['reparto', 'Torso/pierna/full body']);
 });

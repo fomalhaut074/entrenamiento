@@ -2,9 +2,9 @@
 // así se puede mostrar el antes y el después, y guardar solo si te gusta.
 // Regla principal: lo que ya entrenaste no cambia. Un cambio vale desde la primera semana sin hacer de cada día.
 import reglas from '../config/reglas.json';
-import { lista, minuscula, num, receta } from './formato';
-import { conDescarga, diasDe, ejerciciosDe, seriesDe, ultimaDeTrabajo, volumenDelDia } from './plan';
-import type { Bloque, BloqueCompleto, Dia, Ejercicio, EjercicioPlaneado, Nivel, Sesion, SesionPlaneada, Volumen } from './tipos';
+import { FULL_BODY, lista, minuscula, nombreDia, nombreReparto, num, receta } from './formato';
+import { conDescarga, diasDe, seriesDe, ultimaDeTrabajo, versionDe, volumenDelDia } from './plan';
+import type { Bloque, BloqueCompleto, Dia, Ejercicio, EjercicioPlaneado, Nivel, RecetaDia, Sesion, SesionPlaneada, Volumen } from './tipos';
 import { juntar, volumenDe } from './volumen';
 
 type Hecha = Pick<Sesion, 'bloqueId' | 'semana' | 'dia'>;
@@ -20,11 +20,12 @@ const ultimaCon = (sesiones: Hecha[], bloqueId: string, dia?: Dia) =>
 export const semanaLibre = (sesiones: Hecha[], bloqueId: string, dia: Dia) => ultimaCon(sesiones, bloqueId, dia) + 1;
 
 /** Nueva receta de un día desde la semana `f`; las semanas anteriores conservan la suya. */
-function conVersion(d: SesionPlaneada, f: number, ejercicios: EjercicioPlaneado[]): SesionPlaneada {
-  if (igual(ejercicios, d.ejercicios)) return d;
-  if (f <= (d.desde ?? 1)) { const { previas: _, ...resto } = d; return { ...resto, ejercicios }; }
-  const previas = (d.previas ?? []).filter((p) => p.hasta < f - 1);
-  return { ...d, previas: [...previas, { hasta: f - 1, ejercicios: ejerciciosDe(d, f - 1) }], ejercicios };
+function conVersion(d: SesionPlaneada, f: number, ejercicios: EjercicioPlaneado[], reparto = d.reparto): SesionPlaneada {
+  if (igual(ejercicios, d.ejercicios) && reparto === d.reparto) return d;
+  const { previas: viejas = [], reparto: _, ...resto } = d, nueva = { ...resto, ejercicios, ...(reparto && reparto !== FULL_BODY && { reparto }) };
+  if (f <= (d.desde ?? 1)) return nueva;
+  const { ejercicios: antes, reparto: de } = versionDe(d, f - 1);
+  return { ...nueva, previas: [...viejas.filter((p) => p.hasta < f - 1), { hasta: f - 1, ejercicios: antes, ...(de && { reparto: de }) }] };
 }
 
 // ---- "El resto del bloque" ----
@@ -54,7 +55,7 @@ export function seriesAlResto(b: BloqueCompleto, dia: Dia, ejercicioId: string, 
 // ---- Editar un bloque ----
 export interface Edicion extends Pick<Bloque, 'nombre' | 'tipo' | 'semanas' | 'comida'> {
   prioridades: Record<string, Nivel>;
-  dias: { dia: Dia; ejercicios: EjercicioPlaneado[] }[];
+  dias: RecetaDia[];
 }
 const activos = (b: BloqueCompleto) => b.dias.filter((d) => d.hasta === undefined).sort((x, y) => (x.dia < y.dia ? -1 : 1));
 export const edicionDe = (b: BloqueCompleto): Edicion => ({
@@ -72,23 +73,54 @@ export function rangoSemanas(b: Bloque, sesiones: Hecha[]): [number, number] {
 const limpiar = (l: EjercicioPlaneado[]) => l.map((e) =>
   (e.alternaCon && l.find((x) => x.ejercicioId === e.alternaCon)?.alternaCon !== e.ejercicioId ? { ...e, alternaCon: null } : e));
 
-/** `semanaActual` es la semana en curso si este es el bloque que estás haciendo. */
-export function aplicarEdicion(b: BloqueCompleto, ed: Edicion, sesiones: Hecha[], semanaActual = 1): BloqueCompleto {
+/**
+ * Cambia los días del bloque. `desdeDe` dice desde qué semana cambia cada día que ya existe,
+ * y `desdeNuevo` desde cuál se pide un día que no estaba.
+ */
+function ponerDias(b: BloqueCompleto, recetas: RecetaDia[], desdeDe: (dia: Dia) => number, desdeNuevo: number, reparto?: string): SesionPlaneada[] {
   const vigentes = new Set(activos(b));
   const dias = b.dias.flatMap((d): SesionPlaneada[] => {
     if (!vigentes.has(d)) return [d];
-    const f = Math.max(semanaLibre(sesiones, b.id, d.dia), d.desde ?? 1);
-    const nuevo = ed.dias.find((x) => x.dia === d.dia);
-    if (nuevo) return [conVersion(d, f, limpiar(nuevo.ejercicios))];
+    const f = Math.max(desdeDe(d.dia), d.desde ?? 1);
+    const nuevo = recetas.find((x) => x.dia === d.dia);
+    if (nuevo) return [conVersion(d, f, limpiar(nuevo.ejercicios), reparto)];
     return f <= (d.desde ?? 1) ? [] : [{ ...d, hasta: f - 1 }];
   });
-  for (const x of ed.dias) {
+  const suyo = reparto ?? repartoDe(b);
+  for (const x of recetas) {
     if ([...vigentes].some((d) => d.dia === x.dia)) continue;
-    // Un día nuevo empieza en la semana en curso: si contara desde la 1, el plan regresaría a pedírtelo.
-    const desde = Math.max(semanaActual, ...b.dias.filter((d) => d.dia === x.dia).map((d) => (d.hasta ?? 0) + 1));
-    dias.push({ id: `${b.id}:${x.dia}:${desde}`, bloqueId: b.id, dia: x.dia, ejercicios: limpiar(x.ejercicios), ...(desde > 1 && { desde }) });
+    const desde = Math.max(desdeNuevo, ...b.dias.filter((d) => d.dia === x.dia).map((d) => (d.hasta ?? 0) + 1));
+    dias.push({ id: `${b.id}:${x.dia}:${desde}`, bloqueId: b.id, dia: x.dia, ejercicios: limpiar(x.ejercicios), ...(desde > 1 && { desde }), ...(suyo !== FULL_BODY && { reparto: suyo }) });
   }
+  return dias;
+}
+
+/** Desde qué semana vale un cambio a ese día. Si hay un reparto por empezar, espera a que empiece. */
+export const cambiaDesde = (b: BloqueCompleto, sesiones: Hecha[], dia: Dia) => Math.max(semanaLibre(sesiones, b.id, dia), inicioReparto(b));
+
+/** `semanaActual` es la semana en curso si este es el bloque que estás haciendo. */
+export function aplicarEdicion(b: BloqueCompleto, ed: Edicion, sesiones: Hecha[], semanaActual = 1): BloqueCompleto {
+  // Un día nuevo empieza en la semana en curso: si contara desde la 1, el plan regresaría a pedírtelo.
+  const dias = ponerDias(b, ed.dias, (dia) => cambiaDesde(b, sesiones, dia), Math.max(semanaActual, inicioReparto(b)));
   return { ...b, nombre: ed.nombre.trim(), tipo: ed.tipo, semanas: ed.semanas, comida: ed.comida.trim(), prioridades: ed.prioridades, dias };
+}
+
+// ---- Reparto: full body o torso, pierna, full ----
+export const repartoDe = (b: BloqueCompleto) => activos(b)[0]?.reparto ?? FULL_BODY;
+/** Semana en que empezó, o empezará, el reparto vigente. */
+export const inicioReparto = (b: BloqueCompleto) => Math.max(1, ...activos(b).map((d) => {
+  const p = d.previas?.findLast((x) => x.reparto !== d.reparto);
+  return p ? p.hasta + 1 : 1;
+}));
+/** Primera semana sin sesiones: un reparto nuevo empieza ahí para no mezclar dos en la misma semana. */
+export const semanaDeCambio = (b: Bloque, sesiones: Hecha[]) => ultimaCon(sesiones, b.id) + 1;
+
+/** Pasa a otro reparto y guarda el actual, con tus ajustes. `inicial` es la receta si nunca lo has usado. */
+export function cambiarReparto(b: BloqueCompleto, id: string, sesiones: Hecha[], inicial?: RecetaDia[]): BloqueCompleto {
+  const actual = repartoDe(b), recetas = b.guardados?.[id] ?? inicial, f = semanaDeCambio(b, sesiones);
+  if (id === actual || !recetas || f > b.semanas) return b;
+  const { [id]: _, ...otros } = b.guardados ?? {};
+  return { ...b, guardados: { ...otros, [actual]: edicionDe(b).dias }, dias: ponerDias(b, recetas, () => f, f, id) };
 }
 
 export function errorDe(ed: Edicion): string {
@@ -121,9 +153,11 @@ export function duplicar(plan: BloqueCompleto[], id: string, nuevoId: string, se
   const nombres = new Set(plan.map((x) => x.nombre)), raiz = b.nombre.replace(/ \d+$/, '');
   let k = 2;
   while (nombres.has(`${raiz} ${k}`)) k++;
+  const limpia = ({ dia, ejercicios }: RecetaDia): RecetaDia => ({ dia, ejercicios: ejercicios.map(({ descarga: _, ...e }) => e) });
   const copia: BloqueCompleto = {
     ...b, id: nuevoId, nombre: `${raiz} ${k}`,
-    dias: activos(b).map(({ dia, ejercicios }) => ({ id: `${nuevoId}:${dia}`, bloqueId: nuevoId, dia, ejercicios: ejercicios.map(({ descarga: _, ...e }) => e) }))
+    ...(b.guardados && { guardados: Object.fromEntries(Object.entries(b.guardados).map(([r, l]) => [r, l.map(limpia)])) }),
+    dias: activos(b).map((d) => ({ id: `${nuevoId}:${d.dia}`, bloqueId: nuevoId, ...limpia(d), ...(d.reparto && { reparto: d.reparto }) }))
   };
   const lugar = Math.max(i + 1, primeroLibre(plan, sesiones));
   return numerar([...plan.slice(0, lugar), copia, ...plan.slice(lugar)]);
@@ -182,6 +216,13 @@ function lineasDe(a: BloqueCompleto, b: BloqueCompleto, catalogo: Catalogo): str
   const nombre = (id: string) => minuscula(catalogo.get(id)?.nombre ?? 'un ejercicio borrado');
   const texto = (e: EjercicioPlaneado) => receta(e, catalogo.get(e.ejercicioId)?.medida ?? 'reps');
   const desde = (f: number) => (f > 1 ? `, desde la semana ${f}` : '');
+  const [de, al] = [repartoDe(a), repartoDe(b)];
+  if (de !== al) {
+    // Ejercicio por ejercicio sería una lista enorme: aquí se entiende mejor ver cada día completo.
+    r.push(`Reparto: ${nombreReparto(de)} pasa a ${nombreReparto(al)}${desde(inicioReparto(b))}.`);
+    for (const d of activos(b)) r.push(`Día ${nombreDia(d.dia, d.reparto)}: ${lista(d.ejercicios.map((e) => `${nombre(e.ejercicioId)} ${texto(e)}`))}.`);
+    return r;
+  }
   for (const d of activos(a)) {
     if (activos(b).some((x) => x.dia === d.dia)) continue;
     r.push(`Se quita el día ${d.dia}${desde((b.dias.find((x) => x.id === d.id)?.hasta ?? 0) + 1)}.`);
@@ -214,7 +255,9 @@ export function comparar(antes: BloqueCompleto[], ahora: BloqueCompleto[], catal
     if (!a || igual({ ...a, orden: 0 }, { ...b, orden: 0 })) return [];
     const [x, y] = [metasDe(a, catalogo), metasDe(b, catalogo)];
     const volumen = [...new Set([...Object.keys(x), ...Object.keys(y)])].map((musculo) => ({ musculo, antes: rango(x[musculo]), ahora: rango(y[musculo]) })).filter((v) => v.antes !== v.ahora);
-    return [{ id: b.id, nombre: b.nombre, lineas: lineasDe(a, b, catalogo), volumen, avisos: avisosDeVolumen(a, b, catalogo) }];
+    const lineas = lineasDe(a, b, catalogo);
+    if (repartoDe(a) !== repartoDe(b) && !volumen.length) lineas.push('Las series por semana de cada músculo quedan igual.');
+    return [{ id: b.id, nombre: b.nombre, lineas, volumen, avisos: avisosDeVolumen(a, b, catalogo) }];
   });
   const ids = (p: BloqueCompleto[]) => p.map((b) => b.id), fila = (b: BloqueCompleto) => `${b.nombre}, ${b.semanas} sem`;
   return {

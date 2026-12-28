@@ -82,7 +82,29 @@ async function conHistoria() {
   await toca('Progreso'); await toca('Volumen'); await p.getByText('Pedía el plan').waitFor(); assert.deepEqual(await leer(), antes);
   console.log('✓ editar a medio bloque no cambia las 14 semanas hechas');
 }
-const r = await Promise.allSettled([restoDelBloque(), editar(390), editar(320), conHistoria()]);
+async function reparto(ancho) {
+  const a = await entrar(ancho), { p, toca, titulo, revisar, hoja } = a;
+  const bloque = p.locator('details.bloque').first();
+  const recetas = () => bloque.locator('h3, .renglon').allInnerTexts();
+  const cambiar = async (n) => { await toca(n); await p.getByRole('dialog').waitFor(); };
+  await toca('Plan'); await titulo('Tu plan'); const full = await recetas();
+  assert.equal(await p.getByRole('group', { name: 'Reparto' }).count(), 1);
+  // Un borrador de edición hecho en full body no debe aplicarse al otro reparto.
+  await toca('Editar este bloque'); await titulo('Brazos'); await toca('Quitar día A'); await p.goBack(); await titulo('Tu plan');
+  await cambiar('Torso, pierna, full'); await p.getByText('Las series por semana de cada músculo quedan igual.').waitFor(); await p.getByText('Tu reparto de full body se queda guardado').waitFor(); await hoja('reparto');
+  await toca('Cambiar reparto'); await p.getByRole('heading', { name: 'Día A, Torso' }).waitFor(); await revisar('plan-torso');
+  await toca('Editar este bloque'); await titulo('Brazos'); for (const n of ['Día A, Torso', 'Día B, Pierna', 'Día C, Full body']) await p.getByRole('heading', { name: n }).waitFor();
+  await p.getByRole('button', { name: 'Sin cambios todavía' }).waitFor(); await toca('Cancelar'); await titulo('Tu plan');
+  await toca('Volver'); await titulo('Hoy toca el día A, Torso'); await revisar('inicio-torso');
+  await dia(a, 'A'); await cerrar(a); await titulo('Hoy toca el día B, Pierna'); await p.getByRole('button', { name: /Día A, Torso, semana 1/ }).waitFor();
+  await toca('Plan'); await p.getByText('Si lo cambias, empieza en la semana 2.').waitFor(); await cambiar('Full body'); await p.getByText('Reparto: Torso, pierna, full pasa a Full body, desde la semana 2.').waitFor(); await toca('Cambiar reparto');
+  await p.getByText('Este empieza en la semana 2; lo que falta de la 1 sigue como estaba.').waitFor(); assert.deepEqual(await recetas(), full);
+  await toca('Volver'); await titulo('Hoy toca el día B, Pierna');
+  for (const l of ['B', 'C']) { await dia(a, l); await cerrar(a); await p.getByRole('heading', { name: /Hoy toca/ }).waitFor(); }
+  await titulo('Hoy toca el día A'); await p.getByText('Brazos, semana 2 de 8').waitFor();
+  console.log(`✓ torso, pierna, full y de regreso a full body (${ancho} px)`);
+}
+const r = await Promise.allSettled([restoDelBloque(), editar(390), editar(320), conHistoria(), reparto(390), reparto(320)]);
 for (const x of r) if (x.status === 'rejected') { console.error('✗', x.reason.stack.split('\n').slice(0, 9).join('\n')); process.exitCode = 1; }
 if (errores.length) { console.error('Errores en pantalla:', errores); process.exitCode = 1; }
 await nav.close();

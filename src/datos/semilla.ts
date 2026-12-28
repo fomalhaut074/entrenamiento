@@ -1,7 +1,8 @@
 // Convierte los JSON de src/config en las filas con las que arranca la base de datos.
 import catalogo from '../config/catalogo.json';
 import plan from '../config/plan.json';
-import type { Bloque, Disco, Ejercicio, EjercicioPlaneado, Equipo, Gimnasio, Nivel, PrioridadMuscular, SesionPlaneada, TipoBloque, TipoCarga, Medida } from '../motor/tipos';
+import repartos from '../config/repartos.json';
+import type { Bloque, Disco, Ejercicio, EjercicioPlaneado, Equipo, Gimnasio, Nivel, PrioridadMuscular, RecetaDia, SesionPlaneada, TipoBloque, TipoCarga, Medida } from '../motor/tipos';
 
 interface EjercicioJSON {
   id: string; nombre: string; musculo: string; indirectos: string[]; equipo: string[]; carga: string; patron: string; base: number[];
@@ -42,17 +43,28 @@ export const prioridades: PrioridadMuscular[] = plan.bloques.flatMap((b) =>
   Object.entries(b.prioridades as Record<string, string[]>).flatMap(([nivel, musculos]) =>
     musculos.map((musculo) => ({ id: `bloque-${b.orden}:${musculo}`, bloqueId: `bloque-${b.orden}`, musculo, nivel: nivel as Nivel }))));
 
-export const sesionesPlaneadas: SesionPlaneada[] = plan.bloques.flatMap((b) => {
-  const parejas = ('parejas' in b ? (b.parejas as string[][]) : []).map((p) => p.map((n) => porNombre.get(n)!));
-  return Object.entries(b.dias).map(([dia, textos]) => {
+function leerDias(dias: Record<string, string[]>, porAlternar: string[][] = []): RecetaDia[] {
+  const parejas = porAlternar.map((p) => p.map((n) => porNombre.get(n)!));
+  return Object.entries(dias).map(([dia, textos]) => {
     const lista = textos.map(leerEjercicio);
     for (const [x, y] of parejas) {
       const a = lista.find((e) => e.ejercicioId === x), c = lista.find((e) => e.ejercicioId === y);
       if (a && c) { a.alternaCon = y; c.alternaCon = x; }
     }
-    return { id: `bloque-${b.orden}:${dia}`, bloqueId: `bloque-${b.orden}`, dia, ejercicios: lista };
+    return { dia, ejercicios: lista };
   });
-});
+}
+
+export const sesionesPlaneadas: SesionPlaneada[] = plan.bloques.flatMap((b) =>
+  leerDias(b.dias, 'parejas' in b ? (b.parejas as string[][]) : [])
+    .map(({ dia, ejercicios }) => ({ id: `bloque-${b.orden}:${dia}`, bloqueId: `bloque-${b.orden}`, dia, ejercicios })));
+
+/** La receta de un bloque en otro reparto, si ya está planeada. Se lee al cambiar: así llega también a teléfonos con datos. */
+export function recetaReparto(bloqueId: string, reparto: string): RecetaDia[] | undefined {
+  const bloquesDe = (repartos as Record<string, { bloques: Record<string, { dias: Record<string, string[]>; parejas?: string[][] }> }>)[reparto]?.bloques;
+  const x = bloquesDe?.[bloqueId];
+  return x && leerDias(x.dias, x.parejas);
+}
 
 export const equipos: Equipo[] = catalogo.equipos.map(({ id, nombre }) => ({ id, nombre }));
 export const discos: Disco[] = catalogo.discos.map(({ kg, pares }) => ({ kg, pares }));

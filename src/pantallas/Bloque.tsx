@@ -9,20 +9,22 @@ import { Hoja, Opciones, PasoFila } from '../componentes/ui';
 import catalogoJSON from '../config/catalogo.json';
 import reglas from '../config/reglas.json';
 import { itemLibre, itemParaSustituto } from '../datos/consultas';
-import { mayuscula, receta, salto } from '../motor/formato';
+import { mayuscula, nombreDia, receta, salto } from '../motor/formato';
 import { posicionActual } from '../motor/plan';
-import { aplicarEdicion, edicionDe, errorDe, LETRAS, rangoSemanas, semanaLibre, TEXTO_NIVEL, type Edicion } from '../motor/planear';
+import { aplicarEdicion, cambiaDesde, edicionDe, errorDe, LETRAS, rangoSemanas, repartoDe, TEXTO_NIVEL, type Edicion } from '../motor/planear';
 import type { Ejercicio, EjercicioPlaneado, Nivel, TipoBloque } from '../motor/tipos';
 import { leerPlan } from './Plan';
 
 const TIPOS: { valor: TipoBloque; texto: string }[] = [{ valor: 'hipertrofia', texto: 'Hipertrofia' }, { valor: 'fuerza', texto: 'Fuerza' }, { valor: 'mantenimiento', texto: 'Mantener' }];
 const NIVELES: Nivel[] = ['alta', 'media', 'mantener', 'ninguno'];
 // Sobrevive si sales de la pantalla sin querer; se borra al guardar o descartar.
-const borradores = new Map<string, Edicion>();
+// `base` son los días sobre los que se hizo: si cambian (otro reparto, deshacer), el borrador ya no sirve.
+interface Borrador { base: string; ed: Edicion }
+const borradores = new Map<string, Borrador>();
 
 export function EditarBloque({ id }: { id: string }) {
   const d = useLiveQuery(leerPlan);
-  const [borrador, setBorrador] = useState<Edicion | null>(() => borradores.get(id) ?? null);
+  const [borrador, setBorrador] = useState<Borrador | null>(() => borradores.get(id) ?? null);
   const [abierto, setAbierto] = useState<{ dia: string; k: number } | null>(null);
   const [propuesta, setPropuesta] = useState<Propuesta | null>(null);
   const [error, setError] = useState('');
@@ -32,8 +34,9 @@ export function EditarBloque({ id }: { id: string }) {
   const p = posicionActual(d.plan, d.sesiones);
   if (!b || !p || b.orden < p.bloque.orden) return <main className="pantalla"><div className="cuerpo"><p>Ese bloque ya no se puede editar.</p><button className="principal" onClick={() => ir('plan', true)}>Ver el plan</button></div></main>;
   const ej = new Map<string, Ejercicio>(d.ejercicios.map((e) => [e.id, e]));
-  const ed = borrador ?? edicionDe(b);
-  const poner = (c: Partial<Edicion>) => { const n = { ...ed, ...c }; borradores.set(id, n); setBorrador(n); setError(''); };
+  const base = JSON.stringify(b.dias);
+  const ed = borrador?.base === base ? borrador.ed : edicionDe(b);
+  const poner = (c: Partial<Edicion>) => { const n = { base, ed: { ...ed, ...c } }; borradores.set(id, n); setBorrador(n); setError(''); };
   const ponerDia = (dia: string, ejercicios: EjercicioPlaneado[]) => poner({ dias: ed.dias.map((x) => (x.dia === dia ? { ...x, ejercicios } : x)) });
   const actual = p.bloque.id === b.id ? p.semana : 1;
   const empezado = d.sesiones.some((s) => s.bloqueId === b.id);
@@ -58,10 +61,10 @@ export function EditarBloque({ id }: { id: string }) {
       <div className="cuerpo">
         <section><h2>Días y ejercicios</h2>
           {ed.dias.map((x) => {
-            const f = semanaLibre(d.sesiones, id, x.dia);
+            const f = cambiaDesde(b, d.sesiones, x.dia);
             return (
               <div key={x.dia}>
-                <div className="entre"><h3>Día {x.dia}</h3>{ed.dias.length > 1 && <button className="texto" onClick={() => poner({ dias: ed.dias.filter((q) => q !== x) })}>Quitar día {x.dia}</button>}</div>
+                <div className="entre"><h3>Día {nombreDia(x.dia, repartoDe(b))}</h3>{ed.dias.length > 1 && <button className="texto" onClick={() => poner({ dias: ed.dias.filter((q) => q !== x) })}>Quitar día {x.dia}</button>}</div>
                 {f > 1 && f <= b.semanas && <p className="nota">Lo que cambies vale desde la semana {f}.</p>}
                 {x.ejercicios.map((e, k) => <button key={e.ejercicioId} className="renglon" onClick={() => setAbierto({ dia: x.dia, k })}><span>{ej.get(e.ejercicioId)?.nombre ?? 'Ejercicio borrado'}</span><b>{receta(e, ej.get(e.ejercicioId)?.medida ?? 'reps')}</b></button>)}
                 <Agregar catalogo={d.ejercicios} usados={x.ejercicios} dia={x.dia} elegir={(e) => { ponerDia(x.dia, [...x.ejercicios, itemLibre(e)]); setAbierto({ dia: x.dia, k: x.ejercicios.length }); }} />

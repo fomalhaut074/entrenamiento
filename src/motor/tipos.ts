@@ -55,7 +55,11 @@ export interface Bloque {
   metas: Record<string, [number, number]>;
   /** En el bloque de brazos la serie pesada baja de 5 a 4 y a 3 repeticiones. */
   escaleraPesada: boolean;
+  /** El reparto que no está en uso (full body o torso, pierna, full), con tus ajustes, para poder regresar. */
+  guardados?: Record<string, RecetaDia[]>;
 }
+
+export interface RecetaDia { dia: Dia; ejercicios: EjercicioPlaneado[] }
 
 export interface PrioridadMuscular { id: string; bloqueId: string; musculo: string; nivel: Nivel }
 
@@ -79,7 +83,9 @@ export interface SesionPlaneada {
   /** Receta vigente. Para saber la de una semana concreta usa `diasDe` o `ejerciciosDe`. */
   ejercicios: EjercicioPlaneado[];
   /** Recetas anteriores, cada una hasta su semana: así editar el plan no cambia lo que ya hiciste. */
-  previas?: { hasta: number; ejercicios: EjercicioPlaneado[] }[];
+  previas?: { hasta: number; ejercicios: EjercicioPlaneado[]; reparto?: string }[];
+  /** Id en repartos.json de la receta vigente; sin esto es full body. */
+  reparto?: string;
   /** Primera y última semana del día, si se agregó o se quitó a medio bloque. */
   desde?: number;
   hasta?: number;
@@ -167,6 +173,8 @@ export interface Sesion {
   bloque: string;
   semana: number;
   dia: Dia;
+  /** Copia del reparto de ese día; sin esto es full body. */
+  reparto?: string;
   fase: Fase;
   gimnasio: string;
   gimnasioId?: string;

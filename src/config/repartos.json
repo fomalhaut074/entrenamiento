@@ -1,0 +1,41 @@
+{
+  "full-body": { "nombre": "Full body", "csv": "Full body", "dias": {}, "bloques": {} },
+  "torso-pierna": {
+    "nombre": "Torso, pierna, full",
+    "csv": "Torso/pierna/full body",
+    "dias": { "A": "Torso", "B": "Pierna", "C": "Full body" },
+    "bloques": {
+      "bloque-1": {
+        "dias": {
+          "A": [
+            "Press banca 4×3–5 y 6",
+            "Remo con apoyo en el pecho 3×8–10",
+            "Press militar 3×6–10",
+            "Jalón supino 3×8–12",
+            "Curl con barra Z 3→4×6–8",
+            "Skull crusher 3→4×8–10",
+            "Elevaciones laterales 2×12–15"
+          ],
+          "B": [
+            "Sentadilla 3×3–5 y 6",
+            "Peso muerto rumano 3×8–10",
+            "Hip thrust 2×8–10",
+            "Curl inclinado 3→4×12–15",
+            "Extensión sobre la cabeza con mancuerna 3→4×12–15",
+            "Farmer carries 2×30–40 m"
+          ],
+          "C": [
+            "Sentadilla 3×8–10",
+            "Press inclinado con mancuernas 3×8–10",
+            "Dominadas 3×6–10",
+            "Curl en polea 3→4×10–12",
+            "Extensión sobre la cabeza en polea 3→4×10–12",
+            "Shrugs 2×10–15",
+            "Elevaciones laterales 2×12–15"
+          ]
+        },
+        "parejas": [["Curl con barra Z", "Skull crusher"]]
+      }
+    }
+  }
+}

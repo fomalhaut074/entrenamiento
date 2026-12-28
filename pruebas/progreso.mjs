@@ -52,12 +52,17 @@ async function catalogo() {
 async function gimnasio() {
   const { p, toca, titulo, foto, cabe } = await entrar();
   const paso = (n) => p.locator(`[data-paso="${n}"]`).innerText();
+  // Se espera a que se repinte: con la computadora ocupada no es inmediato.
+  const queda = (n, v) => p.locator(`[data-paso="${n}"]`, { hasText: new RegExp(`^${v}$`) }).waitFor();
   await toca('Empezar día A'); await toca('Empezar'); await p.getByRole('heading', { name: 'Press banca' }).waitFor(); await toca('Ir al inicio sin terminar');
   await toca('Gimnasio'); await titulo('Tu gimnasio'); await p.getByText('la sesión que tienes abierta').waitFor();
-  const n = Number(await paso('Discos de 20 kg')); await toca('Menos: Discos de 20 kg'); assert.equal(Number(await paso('Discos de 20 kg')), n - 1);
-  for (let i = 0; i < 4; i++) await toca('Más: Mancuernas'); assert.equal(await paso('Mancuernas'), '4 kg'); await foto('f2-gimnasio'); await cabe('Gimnasio');
+  const n = Number(await paso('Discos de 20 kg')); await toca('Menos: Discos de 20 kg'); await queda('Discos de 20 kg', String(n - 1));
+  for (let i = 0; i < 4; i++) await toca('Más: Mancuernas'); await queda('Mancuernas', '4 kg'); await foto('f2-gimnasio'); await cabe('Gimnasio');
   await p.getByLabel('Peso de la barra Z en kilos').fill('9'); await p.locator('[data-paso="Barra Z"]').waitFor({ state: 'detached' });
-  await p.waitForTimeout(300); await p.reload(); await titulo('Tu gimnasio'); assert.equal(await paso('Mancuernas'), '4 kg'); assert.equal(Number(await paso('Discos de 20 kg')), n - 1);
+  // Recargar corta lo que siga en cola: antes se comprueba que el último cambio ya está en la base.
+  const guardada = () => p.evaluate(() => new Promise((r) => { const q = indexedDB.open('entrenamiento'); q.onsuccess = () => { const g = q.result.transaction('sesiones').objectStore('sesiones').getAll(); g.onsuccess = () => { q.result.close(); r(g.result[0].equipo.barraZKg === 9); }; }; }));
+  for (let i = 0; !(await guardada()); i++) { assert.ok(i < 80, 'el gimnasio no se guardó'); await p.waitForTimeout(100); }
+  await p.reload(); await titulo('Tu gimnasio'); assert.equal(await paso('Mancuernas'), '4 kg'); assert.equal(Number(await paso('Discos de 20 kg')), n - 1);
   const equipo = await p.evaluate(() => new Promise((r) => { const q = indexedDB.open('entrenamiento'); q.onsuccess = () => { const g = q.result.transaction('sesiones').objectStore('sesiones').getAll(); g.onsuccess = () => r(g.result[0].equipo); }; }));
   assert.equal(equipo.saltos.mancuerna, 4); assert.equal(equipo.barraZKg, 9);
   console.log('✓ el gimnasio guarda y cambia la sesión abierta');

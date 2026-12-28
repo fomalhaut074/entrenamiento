@@ -2,7 +2,7 @@
 import { pesosPosibles } from '../motor/discos';
 import { lista, minuscula, textoSerie } from '../motor/formato';
 import { calcularObjetivos, type Historial } from '../motor/objetivos';
-import { ejerciciosDelDia, faseDe, seriesDe } from '../motor/plan';
+import { ejerciciosDelDia, faseDe, repartoDelDia, seriesDe } from '../motor/plan';
 import { semanaLibre, seriesAlResto } from '../motor/planear';
 import { empezar, hechas, navInicial, reducir } from '../motor/sesion';
 import { proponerSustitutos, sepuede } from '../motor/sustitutos';
@@ -224,8 +224,8 @@ export async function crearSesion(p: Omit<Preparacion, 'sesionId' | 'catalogo' |
   return id;
 }
 
-export const filaSesion = (b: BloqueCompleto, semana: number, dia: Dia, id: string, ahora: number): Sesion => ({
-  id, estado: 'abierta', bloqueId: b.id, bloque: b.nombre, semana, dia, fase: faseDe(b, semana), gimnasio: '',
+export const filaSesion = (b: BloqueCompleto, semana: number, dia: Dia, id: string, ahora: number, reparto = repartoDelDia(b, dia, semana)): Sesion => ({
+  id, estado: 'abierta', bloqueId: b.id, bloque: b.nombre, semana, dia, ...(reparto && { reparto }), fase: faseDe(b, semana), gimnasio: '',
   equipo: { equipos: [], discos: [], barraKg: 20, barraZKg: null, saltos: { mancuerna: 2, barraz: 2.5, polea: 2.5, maquina: 2.5, lastre: 2.5 } },
   inicio: ahora, fin: null, seriesPlaneadas: 0, pesadez: null, nota: '', respaldada: false, nav: navInicial
 });

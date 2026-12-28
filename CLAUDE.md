@@ -12,12 +12,12 @@ Las instrucciones completas y el diseño aprobado están fuera del repositorio, 
 - `npm run e2e`: recorre `dist/` en Chrome sin internet y deja capturas en `pruebas/capturas/`. Corre antes `npm run build`. Con `URL_APP=https://...` prueba la versión publicada.
 - `npm run ventanas`: con `npm run preview` abierto, prueba dos ventanas a la vez y el paso a segundo plano.
 - `npm run progreso`: con `npm run preview` abierto, prueba gráficas, datos inventados, catálogo y gimnasio.
-- `npm run planear`: con `npm run preview` abierto, prueba "el resto del bloque" y la edición del plan.
+- `npm run planear`: con `npm run preview` abierto, prueba "el resto del bloque", la edición del plan y el cambio de reparto.
 - Publicar: subir a `main`. GitHub Actions prueba, construye y publica en Pages.
 
 ## Estructura
 
-- `src/config/`: `reglas.json` (todos los números), `plan.json` (los 9 bloques) y `catalogo.json` (ejercicios, equipo, discos).
+- `src/config/`: `reglas.json` (todos los números), `plan.json` (los 9 bloques), `repartos.json` (las recetas de torso, pierna, full) y `catalogo.json` (ejercicios, equipo, discos).
 - `src/motor/`: funciones puras, sin pantallas ni base de datos. `sesion.ts` tiene todo lo que puede pasar en una sesión (`reducir`), `objetivos.ts` los pesos, `plan.ts` la posición en el año, `discos.ts`, `volumen.ts`, `semana.ts`, `sustitutos.ts`, `csv.ts`, `progreso.ts` (lo que muestran las gráficas), `planear.ts` (todos los cambios al plan).
 - `src/datos/`: Dexie (`db.ts`), datos iniciales (`semilla.ts`), lecturas y escrituras (`consultas.ts`) y el hook que guarda cada cambio (`usarSesion.ts`).
 - `src/pantallas/` y `src/componentes/`: interfaz.
@@ -42,6 +42,7 @@ Las instrucciones completas y el diseño aprobado están fuera del repositorio, 
 - **Editar el plan nunca cambia el pasado.** Cada día guarda sus recetas anteriores (`previas`, `desde`, `hasta`). Para saber qué toca en una semana usa siempre `diasDe` o `ejerciciosDelDia`, nunca `bloque.dias`. Un cambio vale desde la primera semana sin hacer de ese día.
 - **"El resto del bloque"** se marca en la sesión y se aplica al cerrarla, con las series que de verdad hiciste y en la misma transacción. La descarga conserva sus series y el final previsto sigue siendo el tope.
 - **Guardar el plan** pasa por `guardarPlan`, que conserva el anterior; se puede deshacer hasta la siguiente sesión. Los avisos de volumen informan, no impiden.
+- **Reparto (full body o torso, pierna, full):** a prueba en el bloque 1; el dueño decide después de dos semanas. Cada versión de un día lleva `reparto` (sin él es full body) y el bloque guarda en `guardados` el que no está en uso, con sus ajustes. `cambiarReparto` empieza en la primera semana sin sesiones, para no mezclar dos. La receta nueva se lee de `repartos.json` al cambiar, no de la semilla: así llega a teléfonos con datos. Mismo volumen semanal que full body (hay prueba). `sesiones.csv` lleva `reparto` al final.
 - **Migraciones:** nunca edites `version(1)` en `db.ts`; agrega `version(2)` con su `upgrade`.
 - **Versiones nuevas:** la app pregunta antes de actualizarse, y nunca durante una sesión.
 
